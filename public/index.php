@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/bootstrap.php';
+
+$page = field($_GET, 'page') ?: 'catalog';
+$userId = (int) ($_SESSION['user_id'] ?? 0);
+$user = $userId ? one('SELECT id, display_name FROM users WHERE id = ?', [$userId]) : false;
+$id = (int) field($_GET, 'id');
+
+try {
+    require dirname(__DIR__) . '/src/actions.php';
+
+    if (in_array($page, ['cart', 'library', 'seller', 'edit'], true) && !$user) {
+        notice('Sign in to continue.', 'error');
+        redirect('login');
+    }
+
+    if ($page === 'material') {
+        $material = one('SELECT m.*, c.seller_id, c.archived_at,
+                         EXISTS (SELECT 1 FROM purchases p WHERE p.buyer_id = ? AND p.course_id = c.id) AS purchased
+                         FROM materials m JOIN courses c ON c.id = m.course_id WHERE m.id = ?', [$userId, $id]);
+        if (!$material) {
+            failPage(404, 'This material could not be found.');
+        } elseif (!((int) $material['seller_id'] === $userId || $material['purchased']
+                     || ($material['is_preview'] && $material['archived_at'] === null))) {
+            failPage(403, 'Purchase the course to open its full materials.');
+        } else {
+            $name = basename($material['storage_path']);
+            $path = dirname(__DIR__) . '/storage/' . $name;
+            $types = ['pdf' => 'application/pdf', 'txt' => 'text/plain; charset=utf-8', 'mp4' => 'video/mp4'];
+            $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            if (!is_file($path) || !isset($types[$extension])) {
+                failPage(404, 'The material file could not be found.');
+            } else {
+                header('Content-Type: ' . $types[$extension]);
+                header('Content-Length: ' . filesize($path));
+                header('X-Content-Type-Options: nosniff');
+                header('Cache-Control: private, no-store');
+                readfile($path);
+                exit;
+            }
+        }
+    }
+
+    $categories = query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
+    switch ($page) {
+        case 'catalog':
+            $search = field($_GET, 'q');
+            $categoryId = (int) field($_GET, 'category');
+            $sql = 'SELECT c.*, k.name AS category, u.display_name AS seller
+                    FROM courses c JOIN categories k ON k.id = c.category_id
+                    JOIN users u ON u.id = c.seller_id WHERE c.archived_at IS NULL';
+            $params = [];
+            if ($search !== '') {
+                $term = '%' . strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+                $sql .= " AND (c.title LIKE ? ESCAPE '!' OR k.name LIKE ? ESCAPE '!')";
+                $params = [$term, $term];
+            }
+            if ($categoryId > 0) {
+                $sql .= ' AND c.category_id = ?';
+                $params[] = $categoryId;
+            }
+            $courses = query($sql . ' ORDER BY c.created_at DESC, c.id DESC', $params)->fetchAll();
+            break;
+
+        case 'course':
+            $course = one('SELECT c.*, k.name AS category, u.display_name AS seller,
+                           EXISTS (SELECT 1 FROM purchases p WHERE p.buyer_id = ? AND p.course_id = c.id) AS purchased
+                           FROM courses c JOIN categories k ON k.id = c.category_id
+                           JOIN users u ON u.id = c.seller_id WHERE c.id = ?', [$userId, $id]);
+            $ownsCourse = $course && (int) $course['seller_id'] === $userId;
+            if (!$course || ($course['archived_at'] !== null && !$course['purchased'] && !$ownsCourse)) {
+                failPage(404, 'This course is no longer available.');
+                break;
+            }
+            $materials = query('SELECT id, title, is_preview FROM materials WHERE course_id = ? ORDER BY is_preview DESC, id', [$id])->fetchAll();
+            break;
+
+        case 'seller':
+            $courses = query('SELECT c.*, k.name AS category FROM courses c JOIN categories k ON k.id = c.category_id
+                              WHERE c.seller_id = ? AND c.archived_at IS NULL ORDER BY c.id DESC', [$userId])->fetchAll();
+            break;
+
+        case 'edit':
+            $course = $id ? ownedCourse($id, $userId) : ['title' => '', 'description' => '', 'category_id' => 0, 'price' => ''];
+            if (!$course) {
+                failPage(403, 'You can manage only your own active listings.');
+                break;
+            }
+            $materials = $id ? query('SELECT id, title, is_preview FROM materials WHERE course_id = ? ORDER BY id', [$id])->fetchAll() : [];
+            $draft = $_SESSION['course_form'] ?? null;
+            unset($_SESSION['course_form']);
+            if ($draft && $draft[0] === $id) {
+                [, $course['title'], $course['description'], $course['category_id'], $course['price']] = $draft;
+            }
+            break;
+
+        case 'cart':
+            $courses = cartCourses($userId);
+            if (count($courses) !== count(cartIds())) {
+                $_SESSION['cart'] = array_column($courses, 'id', 'id');
+                notice('Unavailable courses were removed from your cart.', 'error');
+            }
+            break;
+
+        case 'library':
+            $courses = query('SELECT c.*, k.name AS category FROM purchases p JOIN courses c ON c.id = p.course_id
+                              JOIN categories k ON k.id = c.category_id WHERE p.buyer_id = ? ORDER BY p.purchased_at DESC', [$userId])->fetchAll();
+            break;
+
+        case 'login':
+        case 'register':
+        case 'error':
+            if ($page === 'error' && !isset($errorMessage)) {
+                failPage(404, 'This page could not be found.');
+            }
+            break;
+
+        default:
+            failPage(404, 'This page could not be found.');
+    }
+} catch (Throwable $error) {
+    error_log((string) $error);
+    failPage(500, 'Something went wrong. Please try again.');
+}
+
+require dirname(__DIR__) . '/src/view.php';
