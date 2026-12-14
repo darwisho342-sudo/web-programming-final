@@ -27,3 +27,12 @@ CREATE TABLE IF NOT EXISTS courses (
     FOREIGN KEY (seller_id) REFERENCES users (id),
     FOREIGN KEY (category_id) REFERENCES categories (id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS materials (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    course_id INT UNSIGNED NOT NULL,
+    title VARCHAR(180) NOT NULL,
+    storage_path VARCHAR(500) NOT NULL,
+    is_preview BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (course_id) REFERENCES courses (id)
+) ENGINE=InnoDB;
