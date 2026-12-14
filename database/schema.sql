@@ -46,3 +46,10 @@ CREATE TABLE IF NOT EXISTS purchases (
     FOREIGN KEY (buyer_id) REFERENCES users (id),
     FOREIGN KEY (course_id) REFERENCES courses (id)
 ) ENGINE=InnoDB;
+
+INSERT IGNORE INTO categories (name) VALUES
+    ('Design'),
+    ('Mathematics'),
+    ('Programming'),
+    ('Science'),
+    ('Study Skills');
