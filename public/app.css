@@ -103,3 +103,22 @@ textarea { resize: vertical; }
 footer { border-top: 1px solid var(--line); padding-block: 20px; color: var(--muted); font-size: .85rem; }
 footer .shell { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 850px) {
+    .course-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-art { opacity: .55; }
+    nav { gap: 12px; }
+}
+@media (max-width: 610px) {
+    .shell { width: calc(100% - 28px); }
+    .header-inner { padding-block: 13px; flex-wrap: wrap; gap: 12px; }
+    nav { font-size: .84rem; gap: 10px; }
+    .main { padding-top: 18px; }
+    .hero { min-height: 330px; }
+    .hero-art { width: 75%; transform: translateX(32%); opacity: .26; }
+    .detail-layout, .course-grid { grid-template-columns: 1fr; gap: 12px; }
+    .course-cover { min-height: 120px; }
+    .list-row { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+}
