@@ -1,0 +1,205 @@
+<?php
+
+declare(strict_types=1);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!hash_equals(csrf(), field($_POST, 'csrf'))) {
+        failPage(403, 'This form expired. Open the page again and retry.');
+        return;
+    }
+
+    $action = field($_POST, 'action');
+    $id = (int) field($_POST, 'id');
+
+    if ($action === 'register' || $action === 'login') {
+        $email = strtolower(field($_POST, 'email'));
+        $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+        $name = field($_POST, 'name');
+
+        if ($action === 'register') {
+            if ($name === '' || mb_strlen($name) > 100 || strlen($email) > 254
+                || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8
+                || strlen($password) > 72 || str_contains($password, "\0")) {
+                notice('Enter a name, a valid email, and a password of 8 to 72 bytes.', 'error');
+                redirect('register');
+            }
+            try {
+                query('INSERT INTO users (display_name, email, password_hash) VALUES (?, ?, ?)', [
+                    $name, $email, password_hash($password, PASSWORD_DEFAULT),
+                ]);
+            } catch (PDOException $error) {
+                if ((int) ($error->errorInfo[1] ?? 0) !== 1062) {
+                    throw $error;
+                }
+                notice('An account already uses this email.', 'error');
+                redirect('register');
+            }
+        }
+
+        $account = one('SELECT id, password_hash FROM users WHERE email = ?', [$email]);
+        if (!$account || !password_verify($password, $account['password_hash'])) {
+            notice('Email or password is incorrect.', 'error');
+            redirect('login');
+        }
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = (int) $account['id'];
+        unset($_SESSION['csrf']);
+        notice($action === 'register' ? 'Your account is ready.' : 'You’re signed in.');
+        redirect('catalog');
+    }
+
+    if (!$user) {
+        notice('Sign in to continue.', 'error');
+        redirect('login');
+    }
+    $userId = (int) $user['id'];
+
+    switch ($action) {
+        case 'logout':
+            $_SESSION = [];
+            session_regenerate_id(true);
+            redirect('catalog');
+
+        case 'save-course':
+            if ($id && !ownedCourse($id, $userId)) {
+                failPage(403, 'You can edit only your own active listings.');
+                return;
+            }
+            $title = field($_POST, 'title');
+            $description = field($_POST, 'description');
+            $category = (int) field($_POST, 'category');
+            $price = field($_POST, 'price');
+            if ($title === '' || mb_strlen($title) > 180 || $description === '' || mb_strlen($description) > 8000
+                || !preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $price)
+                || !one('SELECT id FROM categories WHERE id = ?', [$category])) {
+                notice('Check the title, subject, description, and price.', 'error');
+                $_SESSION['course_form'] = [$id, $title, $description, $category, $price];
+                redirect('edit', ['id' => $id]);
+            }
+            if ($id) {
+                query('UPDATE courses SET title = ?, description = ?, category_id = ?, price = ?
+                       WHERE id = ? AND seller_id = ? AND archived_at IS NULL', [
+                    $title, $description, $category, $price, $id, $userId,
+                ]);
+            } else {
+                query('INSERT INTO courses (title, description, category_id, price, seller_id) VALUES (?, ?, ?, ?, ?)', [
+                    $title, $description, $category, $price, $userId,
+                ]);
+                $id = (int) $db->lastInsertId();
+            }
+            notice('Listing saved. Use the materials section to add a preview.');
+            redirect('edit', ['id' => $id]);
+
+        case 'archive':
+            if (!ownedCourse($id, $userId)) {
+                failPage(403, 'You can remove only your own active listings.');
+                return;
+            }
+            query('UPDATE courses SET archived_at = CURRENT_TIMESTAMP WHERE id = ? AND seller_id = ? AND archived_at IS NULL', [$id, $userId]);
+            notice('Listing removed from the catalog. Existing buyers still have access.');
+            redirect('seller');
+
+        case 'upload':
+            if (!ownedCourse($id, $userId)) {
+                failPage(403, 'You can add materials only to your own active listings.');
+                return;
+            }
+            $upload = $_FILES['material'] ?? [];
+            $title = field($_POST, 'title');
+            $types = ['application/pdf' => 'pdf', 'text/plain' => 'txt', 'video/mp4' => 'mp4'];
+            $type = '';
+            if (($upload['error'] ?? null) === UPLOAD_ERR_OK && is_uploaded_file($upload['tmp_name'])) {
+                $type = (new finfo(FILEINFO_MIME_TYPE))->file($upload['tmp_name']);
+            }
+            if ($title === '' || mb_strlen($title) > 180 || !isset($types[$type]) || $upload['size'] > 10 * 1024 * 1024) {
+                notice('Enter a title and choose a PDF, TXT, or MP4 file up to 10 MB.', 'error');
+                redirect('edit', ['id' => $id]);
+            }
+            $folder = dirname(__DIR__) . '/storage';
+            if (!is_dir($folder) && !mkdir($folder) && !is_dir($folder)) {
+                throw new RuntimeException('Could not create the material storage folder.');
+            }
+            $filename = bin2hex(random_bytes(18)) . '.' . $types[$type];
+            if (!move_uploaded_file($upload['tmp_name'], $folder . '/' . $filename)) {
+                throw new RuntimeException('Could not save the uploaded file.');
+            }
+            try {
+                query('INSERT INTO materials (course_id, title, storage_path, is_preview)
+                       SELECT id, ?, ?, ? FROM courses WHERE id = ? AND seller_id = ? AND archived_at IS NULL',
+                    [$title, $filename, (int) isset($_POST['preview']), $id, $userId]);
+                if ((int) $db->lastInsertId() === 0) {
+                    throw new RuntimeException('This listing is no longer available.');
+                }
+            } catch (Throwable $error) {
+                unlink($folder . '/' . $filename);
+                throw $error;
+            }
+            notice('Material uploaded.');
+            redirect('edit', ['id' => $id]);
+
+        case 'material-preview':
+        case 'material-remove':
+            $materialId = (int) field($_POST, 'material_id');
+            $material = one('SELECT m.id FROM materials m JOIN courses c ON c.id = m.course_id
+                             WHERE m.id = ? AND c.id = ? AND c.seller_id = ? AND c.archived_at IS NULL',
+                [$materialId, $id, $userId]);
+            if (!$material) {
+                failPage(403, 'You can manage materials only on your own active listings.');
+                return;
+            }
+            if ($action === 'material-preview') {
+                query('UPDATE materials SET is_preview = NOT is_preview WHERE id = ?', [$materialId]);
+                notice('Preview visibility updated.');
+            } else {
+                query('DELETE FROM materials WHERE id = ?', [$materialId]);
+                notice('Material removed from the listing.');
+            }
+            redirect('edit', ['id' => $id]);
+
+        case 'add-cart':
+            $course = one('SELECT id FROM courses WHERE id = ? AND archived_at IS NULL AND seller_id <> ?
+                           AND NOT EXISTS (SELECT 1 FROM purchases WHERE buyer_id = ? AND course_id = ?)',
+                [$id, $userId, $userId, $id]);
+            if ($course) {
+                $_SESSION['cart'][$id] = $id;
+                notice('Course added to your cart.');
+                redirect('cart');
+            }
+            notice('This course is unavailable for purchase.', 'error');
+            redirect('course', ['id' => $id]);
+
+        case 'remove-cart':
+            unset($_SESSION['cart'][$id]);
+            redirect('cart');
+
+        case 'checkout':
+            $db->beginTransaction();
+            try {
+                $courses = cartCourses($userId, true);
+                if (!$courses || count($courses) !== count(cartIds())) {
+                    $db->rollBack();
+                    $_SESSION['cart'] = array_column($courses, 'id', 'id');
+                    notice('Your cart changed. Review the available courses and try again.', 'error');
+                    redirect('cart');
+                }
+                foreach ($courses as $course) {
+                    query('INSERT INTO purchases (buyer_id, course_id, price_paid) VALUES (?, ?, ?)
+                           ON DUPLICATE KEY UPDATE price_paid = purchases.price_paid',
+                        [$userId, $course['id'], $course['price']]);
+                }
+                $db->commit();
+            } catch (Throwable $error) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                throw $error;
+            }
+            unset($_SESSION['cart']);
+            notice('Simulated checkout complete. Your courses are in your library.');
+            redirect('library');
+
+        default:
+            failPage(400, 'Unknown form action.');
+            return;
+    }
+}
