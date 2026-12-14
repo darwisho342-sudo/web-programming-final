@@ -1,0 +1,266 @@
+<?php
+$flash = $_SESSION['notice'] ?? null;
+unset($_SESSION['notice']);
+
+$titles = [
+    'catalog' => 'Explore courses', 'course' => $course['title'] ?? 'Course',
+    'seller' => 'Seller dashboard', 'edit' => $id ? 'Edit course' : 'Publish a course',
+    'cart' => 'Your cart', 'library' => 'My library', 'login' => 'Sign in',
+    'register' => 'Create an account', 'error' => 'Course Commons',
+];
+
+function courseCard(array $course, bool $library = false): void
+{
+    $category = $course['category'];
+    $subject = match ($category) {
+        'Programming' => ['code', '{ }'],
+        'Mathematics' => ['math', '∑'],
+        'Design' => ['design', '✦'],
+        'Science' => ['science', '◎'],
+        default => ['study', '↗'],
+    };
+    ?>
+    <a class="course-card" href="<?= esc(url('course', ['id' => $course['id']])) ?>">
+        <div class="course-cover <?= esc($subject[0]) ?>">
+            <span class="cover-category"><?= esc($category) ?></span>
+            <span class="cover-mark" aria-hidden="true"><?= esc($subject[1]) ?></span>
+        </div>
+        <div class="course-content">
+            <div>
+                <h3><?= esc($course['title']) ?></h3>
+                <?php if (isset($course['seller'])): ?><p>By <?= esc($course['seller']) ?></p><?php endif; ?>
+            </div>
+            <span class="price"><?= $library ? 'Open course ↗' : esc(money($course['price'])) ?></span>
+        </div>
+    </a>
+    <?php
+}
+
+function actionForm(string $action, string $label, int $id = 0, string $class = 'button secondary', array $fields = []): void
+{
+    ?>
+    <form method="post">
+        <?= tokenField() ?>
+        <input type="hidden" name="action" value="<?= esc($action) ?>">
+        <input type="hidden" name="id" value="<?= esc($id) ?>">
+        <?php foreach ($fields as $key => $value): ?>
+            <input type="hidden" name="<?= esc($key) ?>" value="<?= esc($value) ?>">
+        <?php endforeach; ?>
+        <button class="<?= esc($class) ?>" type="submit"><?= esc($label) ?></button>
+    </form>
+    <?php
+}
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title><?= esc($titles[$page]) ?> · Course Commons</title>
+    <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="site-header">
+    <div class="shell header-inner">
+        <a class="brand" href="/" aria-label="Course Commons home"><span class="brand-mark" aria-hidden="true">◈</span>Course Commons</a>
+        <nav aria-label="Main navigation">
+            <a href="/" <?= $page === 'catalog' ? 'aria-current="page"' : '' ?>>Explore</a>
+            <?php if ($user): ?>
+                <a href="<?= esc(url('seller')) ?>" <?= in_array($page, ['seller', 'edit'], true) ? 'aria-current="page"' : '' ?>>Sell</a>
+                <a href="<?= esc(url('library')) ?>" <?= $page === 'library' ? 'aria-current="page"' : '' ?>>My library</a>
+                <a href="<?= esc(url('cart')) ?>" <?= $page === 'cart' ? 'aria-current="page"' : '' ?>>Cart <span class="count"><?= count(cartIds()) ?></span></a>
+                <?php actionForm('logout', 'Sign out', 0, 'button quiet'); ?>
+            <?php else: ?>
+                <a href="<?= esc(url('login')) ?>">Sign in</a>
+                <a class="button primary" href="<?= esc(url('register')) ?>">Create account</a>
+            <?php endif; ?>
+        </nav>
+    </div>
+</header>
+<main id="main" class="shell main">
+    <?php if ($flash): ?><div class="flash <?= esc($flash[1]) ?>" role="status"><?= esc($flash[0]) ?></div><?php endif; ?>
+    <?php if ($page === 'catalog'): ?>
+        <section class="hero">
+            <div class="hero-content">
+                <h1>Learn from<br>one another<span>.</span></h1>
+                <p>Explore study guides, worked examples, and practice materials from fellow students.</p>
+                <form class="search" action="/" method="get" role="search">
+                    <input type="hidden" name="page" value="catalog">
+                    <?php if ($categoryId > 0): ?><input type="hidden" name="category" value="<?= esc($categoryId) ?>"><?php endif; ?>
+                    <label class="sr-only" for="catalog-search">Search by course title or subject</label>
+                    <input id="catalog-search" name="q" value="<?= esc($search) ?>" placeholder="Search a course or subject">
+                    <button class="button primary" type="submit">Search <span aria-hidden="true">↗</span></button>
+                </form>
+            </div>
+            <div class="hero-art" aria-hidden="true"><span></span><i></i><b></b></div>
+        </section>
+        <section class="catalog">
+            <div class="section-heading">
+                <h2><?= $search !== '' ? 'Search results' : 'Explore courses' ?></h2>
+                <span><?= count($courses) ?> <?= count($courses) === 1 ? 'course' : 'courses' ?></span>
+            </div>
+            <div class="filters" aria-label="Filter by subject">
+                <a class="<?= $categoryId === 0 ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search])) ?>">All subjects</a>
+                <?php foreach ($categories as $category): ?>
+                    <a class="<?= $categoryId === (int) $category['id'] ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search, 'category' => $category['id']])) ?>"><?= esc($category['name']) ?></a>
+                <?php endforeach; ?>
+            </div>
+            <?php if ($courses): ?>
+                <div class="course-grid"><?php foreach ($courses as $item) { courseCard($item); } ?></div>
+            <?php else: ?>
+                <div class="empty"><h3>No courses found</h3><p>Try a different title or subject.</p><a class="button secondary" href="/">Clear filters</a></div>
+            <?php endif; ?>
+        </section>
+    <?php elseif ($page === 'course'): ?>
+        <a class="back" href="/">← Explore courses</a>
+        <div class="detail-layout">
+            <div>
+                <div class="detail-header">
+                    <span class="tag"><?= esc($course['category']) ?></span>
+                    <h1><?= esc($course['title']) ?></h1>
+                    <p>By <?= esc($course['seller']) ?></p>
+                </div>
+                <section class="panel">
+                    <h2>About this course</h2>
+                    <p class="description"><?= esc($course['description']) ?></p>
+                </section>
+                <section class="panel">
+                    <h2>Course materials</h2>
+                    <?php if (!$materials): ?><p class="muted">No materials have been added yet.</p><?php endif; ?>
+                    <?php foreach ($materials as $material): ?>
+                        <div class="list-row">
+                            <span><?= esc($material['title']) ?></span>
+                            <?php if ($material['is_preview'] || $course['purchased'] || $ownsCourse): ?>
+                                <a class="text-link" href="<?= esc(url('material', ['id' => $material['id']])) ?>"><?= $material['is_preview'] ? 'Open preview' : 'Open material' ?> ↗</a>
+                            <?php else: ?>
+                                <span class="muted">Included with purchase</span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </section>
+            </div>
+            <aside class="panel purchase">
+                <?php if ($course['purchased']): ?>
+                    <h2>In your library</h2><a class="button secondary" href="<?= esc(url('library')) ?>">My library</a>
+                <?php elseif ($ownsCourse): ?>
+                    <h2>Your course</h2>
+                    <?php if (!$course['archived_at']): ?><a class="button secondary" href="<?= esc(url('edit', ['id' => $id])) ?>">Edit listing</a><?php endif; ?>
+                <?php else: ?>
+                    <h2><?= esc(money($course['price'])) ?></h2><p>Includes access to all course materials.</p>
+                    <?php if ($user): ?>
+                        <?php actionForm('add-cart', 'Add to cart', $id, 'button primary'); ?>
+                    <?php else: ?>
+                        <a class="button primary" href="<?= esc(url('login')) ?>">Sign in to buy</a>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </aside>
+        </div>
+    <?php elseif ($page === 'login' || $page === 'register'): ?>
+        <section class="panel auth">
+            <h1><?= esc($titles[$page]) ?></h1>
+            <form class="stack" method="post">
+                <?= tokenField() ?><input type="hidden" name="action" value="<?= esc($page) ?>">
+                <?php if ($page === 'register'): ?>
+                    <label>Display name<input name="name" autocomplete="name" required maxlength="100"></label>
+                <?php endif; ?>
+                <label>Email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+                <label>Password<input type="password" name="password" autocomplete="<?= $page === 'register' ? 'new-password' : 'current-password' ?>" required <?= $page === 'register' ? 'minlength="8"' : '' ?>></label>
+                <button class="button primary" type="submit"><?= esc($titles[$page]) ?></button>
+            </form>
+            <p><?= $page === 'register' ? 'Already have an account?' : 'New to Course Commons?' ?>
+                <a class="text-link" href="<?= esc(url($page === 'register' ? 'login' : 'register')) ?>"><?= $page === 'register' ? 'Sign in' : 'Create an account' ?></a>
+            </p>
+        </section>
+    <?php elseif ($page === 'seller'): ?>
+        <div class="page-heading section-heading">
+            <h1>Seller dashboard</h1><a class="button primary" href="<?= esc(url('edit')) ?>">Publish a course</a>
+        </div>
+        <?php if (!$courses): ?><div class="empty"><h2>No listings yet</h2><p>Publish your first course to share study materials with other students.</p></div><?php endif; ?>
+        <?php foreach ($courses as $item): ?>
+            <div class="panel list-row seller-row">
+                <div><h2><?= esc($item['title']) ?></h2><span class="muted"><?= esc($item['category']) ?> · <?= esc(money($item['price'])) ?></span></div>
+                <div class="actions">
+                    <a class="button secondary" href="<?= esc(url('course', ['id' => $item['id']])) ?>">View</a>
+                    <a class="button secondary" href="<?= esc(url('edit', ['id' => $item['id']])) ?>">Edit</a>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    <?php elseif ($page === 'edit'): ?>
+        <a class="back" href="<?= esc(url('seller')) ?>">← Seller dashboard</a>
+        <h1 class="page-heading"><?= esc($titles[$page]) ?></h1>
+        <div class="detail-layout">
+            <section class="panel">
+                <h2>Listing details</h2>
+                <form class="stack" method="post">
+                    <?= tokenField() ?><input type="hidden" name="action" value="save-course"><input type="hidden" name="id" value="<?= esc($id) ?>">
+                    <label>Course title<input name="title" required maxlength="180" value="<?= esc($course['title']) ?>"></label>
+                    <label>Subject
+                        <select name="category" required>
+                            <option value="">Choose a subject</option>
+                            <?php foreach ($categories as $category): ?>
+                                <option value="<?= esc($category['id']) ?>" <?= (int) $course['category_id'] === (int) $category['id'] ? 'selected' : '' ?>><?= esc($category['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label>Description<textarea name="description" rows="6" maxlength="8000" required><?= esc($course['description']) ?></textarea></label>
+                    <label>Price (USD)<input name="price" type="number" required min="0" max="99999999.99" step="0.01" value="<?= esc($course['price']) ?>"></label>
+                    <button class="button primary" type="submit"><?= $id ? 'Save changes' : 'Publish listing' ?></button>
+                </form>
+            </section>
+            <?php if ($id): ?>
+                <div>
+                    <section class="panel">
+                        <h2>Materials</h2>
+                        <form class="stack" method="post" enctype="multipart/form-data">
+                            <?= tokenField() ?><input type="hidden" name="action" value="upload"><input type="hidden" name="id" value="<?= esc($id) ?>">
+                            <label>Material title<input name="title" required maxlength="180"></label>
+                            <label>File <span class="muted">(PDF, TXT, or MP4, up to 10 MB)</span><input type="file" name="material" accept=".pdf,.txt,.mp4" required></label>
+                            <label class="check"><input name="preview" type="checkbox" value="1"> Make available as a public preview</label>
+                            <button class="button secondary" type="submit">Upload material</button>
+                        </form>
+                        <?php foreach ($materials as $material): ?>
+                            <div class="material-row">
+                                <a class="text-link" href="<?= esc(url('material', ['id' => $material['id']])) ?>"><?= esc($material['title']) ?></a>
+                                <div class="actions">
+                                    <?php actionForm('material-preview', $material['is_preview'] ? 'Make private' : 'Make preview', $id, 'button quiet', ['material_id' => $material['id']]); ?>
+                                    <?php actionForm('material-remove', 'Remove', $id, 'button quiet danger', ['material_id' => $material['id']]); ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </section>
+                    <section class="panel"><h2>Remove listing</h2><p>Students who already purchased this course keep access.</p><?php actionForm('archive', 'Remove from catalog', $id, 'button secondary danger'); ?></section>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php elseif ($page === 'cart'): ?>
+        <h1 class="page-heading">Your cart</h1>
+        <?php if (!$courses): ?>
+            <div class="empty"><h2>Your cart is empty</h2><p>Add a course to continue to simulated checkout.</p><a class="button primary" href="/">Explore courses</a></div>
+        <?php else: ?>
+            <div class="detail-layout">
+                <section class="panel">
+                    <?php foreach ($courses as $item): ?>
+                        <div class="list-row">
+                            <div><a class="text-link" href="<?= esc(url('course', ['id' => $item['id']])) ?>"><?= esc($item['title']) ?></a><div class="muted"><?= esc($item['category']) ?></div></div>
+                            <div class="actions"><strong><?= esc(money($item['price'])) ?></strong><?php actionForm('remove-cart', 'Remove', (int) $item['id'], 'button quiet'); ?></div>
+                        </div>
+                    <?php endforeach; ?>
+                </section>
+                <aside class="panel purchase"><h2><?= esc(money(array_sum(array_column($courses, 'price')))) ?></h2><p>This is a simulated checkout. No payment details are collected.</p><?php actionForm('checkout', 'Confirm purchase', 0, 'button primary'); ?></aside>
+            </div>
+        <?php endif; ?>
+    <?php elseif ($page === 'library'): ?>
+        <h1 class="page-heading">My library</h1>
+        <?php if ($courses): ?>
+            <div class="course-grid"><?php foreach ($courses as $item) { courseCard($item, true); } ?></div>
+        <?php else: ?>
+            <div class="empty"><h2>No courses in your library yet</h2><p>Your purchases will appear here.</p><a class="button primary" href="/">Explore courses</a></div>
+        <?php endif; ?>
+    <?php else: ?>
+        <div class="empty"><h1><?= esc(http_response_code()) ?></h1><p><?= esc($errorMessage) ?></p><a class="button secondary" href="/">Back to courses</a></div>
+    <?php endif; ?>
+</main>
+<footer><div class="shell">Course Commons <span>Student-to-student marketplace</span></div></footer>
+</body>
+</html>
