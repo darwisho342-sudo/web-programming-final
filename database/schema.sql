@@ -36,3 +36,13 @@ CREATE TABLE IF NOT EXISTS materials (
     is_preview BOOLEAN NOT NULL DEFAULT FALSE,
     FOREIGN KEY (course_id) REFERENCES courses (id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS purchases (
+    buyer_id INT UNSIGNED NOT NULL,
+    course_id INT UNSIGNED NOT NULL,
+    price_paid DECIMAL(10, 2) UNSIGNED NOT NULL,
+    purchased_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (buyer_id, course_id),
+    FOREIGN KEY (buyer_id) REFERENCES users (id),
+    FOREIGN KEY (course_id) REFERENCES courses (id)
+) ENGINE=InnoDB;
