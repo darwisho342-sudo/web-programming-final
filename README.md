@@ -2,6 +2,12 @@
 
 A student-to-student course marketplace for a local PHP and MySQL/MariaDB demonstration. A single account can publish a course and buy another student's course. Checkout is simulated.
 
+[GitHub repository](https://github.com/darwisho342-sudo/web-programming-final)
+
+## Technology
+
+PHP renders the HTML in src/view.php. The stylesheet is public/app.css. The seller dashboard uses public/app.js for the description character count, upload-size feedback, and removal confirmations. MySQL or MariaDB stores the data.
+
 ## Run locally
 
 1. Start XAMPP's MySQL module.
@@ -17,12 +23,20 @@ The development server exposes only public/. Uploaded materials live in storage/
 
 The PDO connection defaults to 127.0.0.1:3306, database course_marketplace, user root, and an empty password for local XAMPP. The PHP process can override settings with DB_HOST, DB_PORT, DB_NAME, DB_USER, and DB_PASSWORD.
 
+## Update an existing database
+
+If you set up the database before draft listings were added, run this once from the project folder. It adds the draft flag and keeps existing courses published. Fresh installs already have the column.
+
+```powershell
+& 'D:\xamp\php\php.exe' database/migrate.php
+```
+
 ## Demonstration
 
 Both demo accounts use the password CourseDemo2026!.
 
-- Seller: maya@example.test. Create a Java listing from Sell, upload a preview PDF or TXT, and add another material without making it a preview.
-- Buyer: sam@example.test. Search by title, open the preview, and confirm the simulated purchase. Open the full material from My library.
+- Seller: maya@example.test. Create a Java listing from Sell and choose Save draft. Upload a preview PDF or TXT and a separate practice exercise or MP4 as a private material. Open Preview draft to check the listing, then choose Publish.
+- Buyer: sam@example.test. Search by title or subject, try sorting by price, open the preview, and confirm the simulated purchase. Open the full material from My library.
 - Sign out and back in to verify that the purchase persists. Opening the seller's edit URL as the buyer should return a 403.
 - Maya can remove the listing from the catalog. Sam retains library access after purchase.
 
