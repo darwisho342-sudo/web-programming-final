@@ -40,6 +40,8 @@ $youtubePreviews = [
     'Python Functions and Variables' => ['JP7ITIXGpHk', 'CS50P: Functions and Variables', 'CS50'],
 ];
 
+$previewLessons = require __DIR__ . '/demo-previews.php';
+
 $db->beginTransaction();
 try {
     $addUser = $db->prepare('INSERT IGNORE INTO users (display_name, email, password_hash) VALUES (?, ?, ?)');
@@ -75,7 +77,17 @@ try {
         foreach (['preview' => $preview, 'notes' => $notes] as $kind => $content) {
             $filename = 'demo-' . ($index + 1) . '-' . $kind . '.txt';
             $path = $storage . '/' . $filename;
-            if (!is_file($path) && file_put_contents($path, $title . PHP_EOL . PHP_EOL . $content . PHP_EOL) === false) {
+            $previous = $title . "\n\n" . $content . "\n";
+            $material = $kind === 'preview' ? $title . "\n\n" . ($previewLessons[$title] ?? $content) . "\n" : $previous;
+            $writeMaterial = !is_file($path);
+            if (!$writeMaterial && $material !== $previous) {
+                $savedPreview = file_get_contents($path);
+                if ($savedPreview === false) {
+                    throw new RuntimeException('Could not read demo preview.');
+                }
+                $writeMaterial = str_replace("\r\n", "\n", $savedPreview) === $previous;
+            }
+            if ($writeMaterial && file_put_contents($path, $material, LOCK_EX) === false) {
                 throw new RuntimeException('Could not write demo material.');
             }
             $findMaterial->execute([$course, $filename]);
