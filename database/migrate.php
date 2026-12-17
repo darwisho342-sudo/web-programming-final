@@ -12,6 +12,8 @@ $migrationColumns = [
     ['courses', 'is_published', 'ALTER TABLE courses ADD COLUMN is_published BOOLEAN NOT NULL DEFAULT TRUE AFTER price'],
     ['users', 'username', 'ALTER TABLE users ADD COLUMN username VARCHAR(60) DEFAULT NULL UNIQUE'],
     ['users', 'is_admin', 'ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT FALSE'],
+    ['materials', 'section_title', "ALTER TABLE materials ADD COLUMN section_title VARCHAR(100) NOT NULL DEFAULT ''"],
+    ['materials', 'lesson_order', 'ALTER TABLE materials ADD COLUMN lesson_order INT UNSIGNED NOT NULL DEFAULT 1000'],
 ];
 $column = $db->prepare('SELECT 1 FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
@@ -38,6 +40,17 @@ CREATE TABLE IF NOT EXISTS course_video_previews (
     title VARCHAR(180) NOT NULL,
     publisher VARCHAR(100) NOT NULL,
     FOREIGN KEY (course_id) REFERENCES courses (id)
+) ENGINE=InnoDB
+SQL);
+
+$db->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS material_progress (
+    buyer_id INT UNSIGNED NOT NULL,
+    material_id INT UNSIGNED NOT NULL,
+    completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (buyer_id, material_id),
+    FOREIGN KEY (buyer_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (material_id) REFERENCES materials (id) ON DELETE CASCADE
 ) ENGINE=InnoDB
 SQL);
 

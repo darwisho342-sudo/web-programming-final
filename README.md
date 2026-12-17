@@ -25,12 +25,18 @@ The PDO connection defaults to 127.0.0.1:3306, database course_marketplace, user
 
 ## Update an existing database
 
-If you set up the database before draft listings or YouTube previews were added, run the migration and then refresh the demo data. Existing courses and purchases are preserved. Fresh installs already have the current schema.
+If you already have a local database, run the migration after updating the source, then refresh the demo data. Existing courses and purchases are preserved. Fresh installs already have the current schema.
 
 ```powershell
 & 'D:\xamp\php\php.exe' database/migrate.php
 & 'D:\xamp\php\php.exe' database/seed.php
 ```
+
+## Course outlines and progress
+
+In the seller editor, enter a section and a position for each uploaded lesson. Matching section names group lessons together. Lower positions come first, and the first lesson’s position determines where its section appears.
+
+After checkout, open a course from My library to mark lessons complete. Continue learning jumps to the next unfinished lesson. In the catalog, Has video preview can be combined with subject, search, and sorting.
 
 ## Local admin account
 

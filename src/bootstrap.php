@@ -40,9 +40,13 @@ function url(string $page = 'catalog', array $params = []): string
     return '/?' . http_build_query(['page' => $page] + $params);
 }
 
-function redirect(string $page, array $params = []): never
+function redirect(string $page, array $params = [], string $fragment = ''): never
 {
-    header('Location: ' . url($page, $params), true, 303);
+    $location = url($page, $params);
+    if ($fragment !== '') {
+        $location .= '#' . rawurlencode($fragment);
+    }
+    header('Location: ' . $location, true, 303);
     exit;
 }
 
@@ -69,6 +73,33 @@ function money(string|float $price): string
 function ownedCourse(int $id, int $userId): array|false
 {
     return one('SELECT * FROM courses WHERE id = ? AND seller_id = ? AND archived_at IS NULL', [$id, $userId]);
+}
+
+function materialOutline(array $materials): array
+{
+    $sections = [];
+    foreach ($materials as $material) {
+        $sections[$material['section_title']][] = $material;
+    }
+    return $sections;
+}
+
+function lessonProgress(array $outline): array
+{
+    $total = 0;
+    $completed = 0;
+    $next = null;
+    foreach ($outline as $section) {
+        foreach ($section as $material) {
+            $total++;
+            if ($material['is_complete']) {
+                $completed++;
+            } else {
+                $next ??= (int) $material['id'];
+            }
+        }
+    }
+    return ['total' => $total, 'completed' => $completed, 'next' => $next];
 }
 
 function cartIds(): array

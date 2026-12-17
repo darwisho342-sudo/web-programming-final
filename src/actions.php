@@ -164,6 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             notice('Material uploaded.');
             redirect('edit', ['id' => $id]);
 
+        case 'material-outline':
         case 'material-preview':
         case 'material-remove':
             $materialId = (int) field($_POST, 'material_id');
@@ -174,6 +175,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 failPage(403, 'You can manage materials only on your own active listings.');
                 return;
             }
+            if ($action === 'material-outline') {
+                $section = field($_POST, 'section_title');
+                $order = filter_var(field($_POST, 'lesson_order'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9999]]);
+                if (mb_strlen($section) > 100 || $order === false) {
+                    notice('Enter a section of up to 100 characters and a position from 1 to 9999.', 'error');
+                    redirect('edit', ['id' => $id], 'outline-' . $materialId);
+                }
+                query('UPDATE materials m JOIN courses c ON c.id = m.course_id
+                       SET m.section_title = ?, m.lesson_order = ?
+                       WHERE m.id = ? AND c.id = ? AND c.seller_id = ? AND c.archived_at IS NULL',
+                    [$section, $order, $materialId, $id, $userId]);
+                notice('Lesson outline updated.');
+                redirect('edit', ['id' => $id], 'outline-' . $materialId);
+            }
             if ($action === 'material-preview') {
                 query('UPDATE materials SET is_preview = NOT is_preview WHERE id = ?', [$materialId]);
                 notice('Preview visibility updated.');
@@ -182,6 +197,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 notice('Material removed from the listing.');
             }
             redirect('edit', ['id' => $id]);
+
+        case 'lesson-complete':
+        case 'lesson-incomplete':
+            $materialId = (int) field($_POST, 'material_id');
+            if (!one('SELECT m.id FROM materials m JOIN purchases p ON p.course_id = m.course_id
+                      WHERE m.id = ? AND m.course_id = ? AND p.buyer_id = ?', [$materialId, $id, $userId])) {
+                failPage(403, 'You can update progress only for lessons in your library.');
+                return;
+            }
+            if ($action === 'lesson-complete') {
+                query('INSERT INTO material_progress (buyer_id, material_id)
+                       SELECT p.buyer_id, m.id FROM purchases p JOIN materials m ON m.course_id = p.course_id
+                       WHERE p.buyer_id = ? AND p.course_id = ? AND m.id = ?
+                       ON DUPLICATE KEY UPDATE completed_at = material_progress.completed_at', [$userId, $id, $materialId]);
+            } else {
+                query('DELETE FROM material_progress WHERE buyer_id = ? AND material_id = ?', [$userId, $materialId]);
+            }
+            redirect('course', ['id' => $id], 'material-' . $materialId);
 
         case 'add-cart':
             $course = one('SELECT id FROM courses WHERE id = ? AND archived_at IS NULL AND is_published = TRUE AND seller_id <> ?

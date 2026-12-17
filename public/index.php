@@ -50,6 +50,8 @@ try {
             $search = field($_GET, 'q');
             $categoryId = (int) field($_GET, 'category');
             $sort = field($_GET, 'sort');
+            $videoOnly = field($_GET, 'video') === '1';
+            $videoFilter = $videoOnly ? ['video' => '1'] : [];
             $sortOptions = [
                 'newest' => 'Newest',
                 'price_asc' => 'Price: low to high',
@@ -63,9 +65,12 @@ try {
                 'price_desc' => 'c.price DESC, c.created_at DESC, c.id DESC',
                 default => 'c.created_at DESC, c.id DESC',
             };
-            $sql = 'SELECT c.*, k.name AS category, u.display_name AS seller
+            $hasVideo = "(EXISTS (SELECT 1 FROM course_video_previews v WHERE v.course_id = c.id)
+                         OR EXISTS (SELECT 1 FROM materials m WHERE m.course_id = c.id
+                                    AND m.is_preview = TRUE AND m.storage_path LIKE '%.mp4'))";
+            $sql = "SELECT c.*, k.name AS category, u.display_name AS seller, $hasVideo AS has_video_preview
                     FROM courses c JOIN categories k ON k.id = c.category_id
-                    JOIN users u ON u.id = c.seller_id WHERE c.archived_at IS NULL AND c.is_published = TRUE';
+                    JOIN users u ON u.id = c.seller_id WHERE c.archived_at IS NULL AND c.is_published = TRUE";
             $params = [];
             if ($search !== '') {
                 $term = '%' . strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
@@ -75,6 +80,9 @@ try {
             if ($categoryId > 0) {
                 $sql .= ' AND c.category_id = ?';
                 $params[] = $categoryId;
+            }
+            if ($videoOnly) {
+                $sql .= ' AND ' . $hasVideo;
             }
             $courses = query($sql . ' ORDER BY ' . $orderBy, $params)->fetchAll();
             break;
@@ -89,7 +97,11 @@ try {
                 failPage(404, 'This course is no longer available.');
                 break;
             }
-            $materials = query('SELECT id, title, is_preview FROM materials WHERE course_id = ? ORDER BY is_preview DESC, id', [$id])->fetchAll();
+            $materials = query('SELECT m.id, m.title, m.is_preview, m.section_title, (p.material_id IS NOT NULL) AS is_complete
+                FROM materials m LEFT JOIN material_progress p ON p.material_id = m.id AND p.buyer_id = ?
+                WHERE m.course_id = ? ORDER BY m.lesson_order, m.id', [$userId, $id])->fetchAll();
+            $outline = materialOutline($materials);
+            $progress = $course['purchased'] ? lessonProgress($outline) : null;
             $videoPreview = one('SELECT video_id, title, publisher FROM course_video_previews WHERE course_id = ?', [$id]);
             break;
 
@@ -104,7 +116,8 @@ try {
                 failPage(403, 'You can manage only your own active listings.');
                 break;
             }
-            $materials = $id ? query('SELECT id, title, is_preview FROM materials WHERE course_id = ? ORDER BY id', [$id])->fetchAll() : [];
+            $materials = $id ? query('SELECT id, title, is_preview, section_title, lesson_order FROM materials
+                WHERE course_id = ? ORDER BY lesson_order, id', [$id])->fetchAll() : [];
             $draft = $_SESSION['course_form'] ?? null;
             unset($_SESSION['course_form']);
             if ($draft && $draft[0] === $id) {
@@ -122,7 +135,18 @@ try {
 
         case 'library':
             $courses = query('SELECT c.*, k.name AS category FROM purchases p JOIN courses c ON c.id = p.course_id
-                              JOIN categories k ON k.id = c.category_id WHERE p.buyer_id = ? ORDER BY p.purchased_at DESC', [$userId])->fetchAll();
+                              JOIN categories k ON k.id = c.category_id WHERE p.buyer_id = ? ORDER BY p.purchased_at DESC, c.id DESC', [$userId])->fetchAll();
+            $libraryMaterials = query('SELECT m.id, m.course_id, m.section_title, (mp.material_id IS NOT NULL) AS is_complete
+                FROM purchases p JOIN materials m ON m.course_id = p.course_id
+                LEFT JOIN material_progress mp ON mp.material_id = m.id AND mp.buyer_id = p.buyer_id
+                WHERE p.buyer_id = ? ORDER BY m.course_id, m.lesson_order, m.id', [$userId])->fetchAll();
+            $byCourse = [];
+            foreach ($libraryMaterials as $material) {
+                $byCourse[$material['course_id']][] = $material;
+            }
+            foreach ($courses as $index => $item) {
+                $courses[$index]['progress'] = lessonProgress(materialOutline($byCourse[$item['id']] ?? []));
+            }
             break;
 
         case 'admin':

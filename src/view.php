@@ -9,6 +9,19 @@ $titles = [
     'register' => 'Create an account', 'admin' => 'Admin dashboard', 'error' => 'Course Commons',
 ];
 
+function progressMeter(array $progress): void
+{
+    if (!$progress['total']) {
+        return;
+    }
+    ?>
+    <div class="lesson-progress">
+        <span><?= esc($progress['completed']) ?> of <?= esc($progress['total']) ?> lessons complete</span>
+        <progress aria-label="Lesson progress" value="<?= esc($progress['completed']) ?>" max="<?= esc($progress['total']) ?>"></progress>
+    </div>
+    <?php
+}
+
 function courseCard(array $course, bool $library = false): void
 {
     $category = $course['category'];
@@ -25,17 +38,28 @@ function courseCard(array $course, bool $library = false): void
             default => 'study',
         },
     };
+    $link = url('course', ['id' => $course['id']]);
+    $progress = $course['progress'] ?? null;
+    $label = 'Open course';
+    if ($library && $progress['total']) {
+        $label = $progress['next'] ? 'Continue learning' : 'Review course';
+        if ($progress['next']) {
+            $link .= '#material-' . $progress['next'];
+        }
+    }
     ?>
-    <a class="course-card" href="<?= esc(url('course', ['id' => $course['id']])) ?>">
+    <a class="course-card" href="<?= esc($link) ?>">
         <div class="course-cover">
             <img src="/images/<?= esc($cover) ?>.webp" alt="" width="416" height="416" loading="lazy" decoding="async">
             <span class="cover-category"><?= esc($category) ?></span>
+            <?php if (!empty($course['has_video_preview'])): ?><span class="cover-video">Video preview</span><?php endif; ?>
         </div>
         <div class="course-content">
             <h3><?= esc($course['title']) ?></h3>
+            <?php if ($library): ?><?php progressMeter($progress); ?><?php endif; ?>
             <div class="course-meta">
                 <?php if (isset($course['seller'])): ?><p>By <?= esc($course['seller']) ?></p><?php endif; ?>
-                <span class="price"><?= $library ? 'Open course ↗' : esc(money($course['price'])) ?></span>
+                <span class="price"><?= $library ? esc($label . ' ↗') : esc(money($course['price'])) ?></span>
             </div>
         </div>
     </a>
@@ -105,6 +129,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                     <input type="hidden" name="page" value="catalog">
                     <?php if ($categoryId > 0): ?><input type="hidden" name="category" value="<?= esc($categoryId) ?>"><?php endif; ?>
                     <input type="hidden" name="sort" value="<?= esc($sort) ?>">
+                    <?php if ($videoOnly): ?><input type="hidden" name="video" value="1"><?php endif; ?>
                     <label class="sr-only" for="catalog-search">Search by course title or subject</label>
                     <input id="catalog-search" name="q" value="<?= esc($search) ?>" placeholder="Course or subject">
                     <button class="button primary" type="submit">Search <span aria-hidden="true">↗</span></button>
@@ -120,16 +145,20 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <span><?= count($courses) ?> <?= count($courses) === 1 ? 'course' : 'courses' ?></span>
             </div>
             <div class="catalog-controls">
-                <div class="filters" aria-label="Filter by subject">
-                    <a class="<?= $categoryId === 0 ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search, 'sort' => $sort])) ?>">All subjects</a>
+                <div class="filters" aria-label="Filter courses">
+                    <a class="<?= $categoryId === 0 ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search, 'sort' => $sort] + $videoFilter)) ?>">All subjects</a>
                     <?php foreach ($categories as $category): ?>
-                        <a class="<?= $categoryId === (int) $category['id'] ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search, 'category' => $category['id'], 'sort' => $sort])) ?>"><?= esc($category['name']) ?></a>
+                        <a class="<?= $categoryId === (int) $category['id'] ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search, 'category' => $category['id'], 'sort' => $sort] + $videoFilter)) ?>"><?= esc($category['name']) ?></a>
                     <?php endforeach; ?>
+                    <?php $videoLink = ['q' => $search, 'category' => $categoryId, 'sort' => $sort] + ($videoOnly ? [] : ['video' => '1']); ?>
+                    <a class="<?= $videoOnly ? 'selected' : '' ?>" href="<?= esc(url('catalog', $videoLink)) ?>"
+                       <?= $videoOnly ? 'aria-current="true" aria-label="Remove video preview filter"' : '' ?>>Has video preview</a>
                 </div>
                 <form class="sort-form" action="/" method="get">
                     <input type="hidden" name="page" value="catalog">
                     <input type="hidden" name="q" value="<?= esc($search) ?>">
                     <?php if ($categoryId > 0): ?><input type="hidden" name="category" value="<?= esc($categoryId) ?>"><?php endif; ?>
+                    <?php if ($videoOnly): ?><input type="hidden" name="video" value="1"><?php endif; ?>
                     <label for="catalog-sort">Sort by</label>
                     <select id="catalog-sort" name="sort">
                         <?php foreach ($sortOptions as $value => $label): ?>
@@ -179,24 +208,44 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                         <a class="text-link" href="https://www.youtube.com/watch?v=<?= esc($videoPreview['video_id']) ?>">Watch on YouTube ↗</a>
                     </section>
                 <?php endif; ?>
-                <section class="panel">
-                    <h2>Course materials</h2>
-                    <?php if (!$materials): ?><p class="muted">No materials have been added yet.</p><?php endif; ?>
-                    <?php foreach ($materials as $material): ?>
-                        <div class="list-row">
-                            <span><?= esc($material['title']) ?></span>
-                            <?php if ($material['is_preview'] || $course['purchased'] || $ownsCourse): ?>
-                                <a class="text-link" href="<?= esc(url('material', ['id' => $material['id']])) ?>"><?= $material['is_preview'] ? 'Open preview' : 'Open material' ?> ↗</a>
-                            <?php else: ?>
-                                <span class="muted">Included with purchase</span>
-                            <?php endif; ?>
+                <section class="panel course-outline">
+                    <h2>Course outline</h2>
+                    <?php if (!$materials): ?><p class="muted">No lessons have been added yet.</p><?php endif; ?>
+                    <?php foreach ($outline as $section => $lessons): ?>
+                        <div class="lesson-section">
+                            <?php if ($section !== ''): ?><h3><?= esc($section) ?></h3><?php endif; ?>
+                            <ul class="lesson-list">
+                                <?php foreach ($lessons as $material): ?>
+                                    <li class="list-row lesson-row" id="material-<?= esc($material['id']) ?>">
+                                        <div class="lesson-name">
+                                            <strong><?= esc($material['title']) ?></strong>
+                                            <?php if ($course['purchased'] && $material['is_complete']): ?><span class="lesson-status">Complete</span><?php endif; ?>
+                                        </div>
+                                        <div class="actions lesson-actions">
+                                            <?php if ($material['is_preview'] || $course['purchased'] || $ownsCourse): ?>
+                                                <a class="text-link" href="<?= esc(url('material', ['id' => $material['id']])) ?>"><?= $material['is_preview'] ? 'Open preview' : 'Open material' ?> ↗</a>
+                                            <?php else: ?>
+                                                <span class="muted">Included with purchase</span>
+                                            <?php endif; ?>
+                                            <?php if ($course['purchased']): ?>
+                                                <?php actionForm($material['is_complete'] ? 'lesson-incomplete' : 'lesson-complete', $material['is_complete'] ? 'Mark incomplete' : 'Mark complete', $id, 'button secondary', ['material_id' => $material['id']]); ?>
+                                            <?php endif; ?>
+                                        </div>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
                         </div>
                     <?php endforeach; ?>
                 </section>
             </div>
             <aside class="panel purchase">
                 <?php if ($course['purchased']): ?>
-                    <h2>In your library</h2><a class="button secondary" href="<?= esc(url('library')) ?>">My library</a>
+                    <h2>In your library</h2>
+                    <?php progressMeter($progress); ?>
+                    <?php if ($progress['next']): ?>
+                        <a class="button primary" href="#material-<?= esc($progress['next']) ?>">Continue learning</a>
+                    <?php endif; ?>
+                    <a class="button secondary" href="<?= esc(url('library')) ?>">My library</a>
                 <?php elseif ($ownsCourse): ?>
                     <h2><?= $course['is_published'] ? 'Your course' : 'Draft preview' ?></h2>
                     <?php if (!$course['is_published']): ?><p>Only you can see this course and its materials until it’s published.</p><?php endif; ?>
@@ -379,13 +428,28 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                             <label class="check"><input name="preview" type="checkbox" value="1"> Make available as a public preview</label>
                             <button class="button secondary" type="submit">Upload material</button>
                         </form>
+                        <?php if ($materials): ?>
+                            <div class="outline-instructions">
+                                <h3>Organize lessons</h3>
+                                <p>Use the same section name to group lessons. Lower positions appear first.</p>
+                            </div>
+                        <?php endif; ?>
                         <?php foreach ($materials as $material): ?>
-                            <div class="material-row">
+                            <div class="material-row" id="outline-<?= esc($material['id']) ?>">
                                 <a class="text-link" href="<?= esc(url('material', ['id' => $material['id']])) ?>"><?= esc($material['title']) ?></a>
                                 <div class="actions">
                                     <?php actionForm('material-preview', $material['is_preview'] ? 'Make private' : 'Make preview', $id, 'button quiet', ['material_id' => $material['id']]); ?>
                                     <?php actionForm('material-remove', 'Remove', $id, 'button quiet danger', ['material_id' => $material['id']]); ?>
                                 </div>
+                                <form class="stack outline-form" method="post">
+                                    <?= tokenField() ?>
+                                    <input type="hidden" name="action" value="material-outline">
+                                    <input type="hidden" name="id" value="<?= esc($id) ?>">
+                                    <input type="hidden" name="material_id" value="<?= esc($material['id']) ?>">
+                                    <label>Section<input name="section_title" value="<?= esc($material['section_title']) ?>" maxlength="100" placeholder="Optional"></label>
+                                    <label>Position<input name="lesson_order" type="number" min="1" max="9999" value="<?= esc($material['lesson_order']) ?>" required></label>
+                                    <button type="submit" class="button secondary">Save outline</button>
+                                </form>
                             </div>
                         <?php endforeach; ?>
                     </section>
@@ -438,4 +502,3 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
 <footer><div class="shell">Course Commons <span>Student-to-student marketplace</span></div></footer>
 </body>
 </html>
-

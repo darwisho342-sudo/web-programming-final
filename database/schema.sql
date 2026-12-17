@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS materials (
     title VARCHAR(180) NOT NULL,
     storage_path VARCHAR(500) NOT NULL,
     is_preview BOOLEAN NOT NULL DEFAULT FALSE,
+    section_title VARCHAR(100) NOT NULL DEFAULT '',
+    lesson_order INT UNSIGNED NOT NULL DEFAULT 1000,
     FOREIGN KEY (course_id) REFERENCES courses (id)
 ) ENGINE=InnoDB;
 
@@ -56,6 +58,15 @@ CREATE TABLE IF NOT EXISTS purchases (
     PRIMARY KEY (buyer_id, course_id),
     FOREIGN KEY (buyer_id) REFERENCES users (id),
     FOREIGN KEY (course_id) REFERENCES courses (id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS material_progress (
+    buyer_id INT UNSIGNED NOT NULL,
+    material_id INT UNSIGNED NOT NULL,
+    completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (buyer_id, material_id),
+    FOREIGN KEY (buyer_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (material_id) REFERENCES materials (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 INSERT IGNORE INTO categories (name) VALUES
