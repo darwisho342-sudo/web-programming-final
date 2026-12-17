@@ -6,7 +6,7 @@ A student-to-student course marketplace for a local PHP and MySQL/MariaDB demons
 
 ## Technology
 
-PHP renders the HTML in src/view.php. The stylesheet is public/app.css. The seller dashboard uses public/app.js for the description character count, upload-size feedback, and removal confirmations. MySQL or MariaDB stores the data.
+PHP renders the HTML in src/view.php. Shared CSS is in public/css/app.css. Page-specific styles are in public/css/, with filenames that match the page routes. The seller dashboard uses public/app.js for the description character count, upload-size feedback, and removal confirmations. MySQL or MariaDB stores the data.
 
 ## Run locally
 

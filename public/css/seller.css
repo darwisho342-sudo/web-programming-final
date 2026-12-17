@@ -1,0 +1,5 @@
+/* Seller dashboard listing rows. */
+
+.seller-row { border: 1px solid var(--line); }
+
+.seller-row h2 { margin-bottom: 5px; }

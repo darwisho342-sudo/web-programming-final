@@ -89,7 +89,8 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
     <meta name="color-scheme" content="light dark">
     <title><?= esc($titles[$page]) ?> · Course Commons</title>
     <script src="/theme.js"></script>
-    <link rel="stylesheet" href="/app.css">
+    <link rel="stylesheet" href="/css/app.css">
+    <?php if (isset($titles[$page])): ?><link rel="stylesheet" href="/css/<?= esc($page) ?>.css"><?php endif; ?>
     <script src="/app.js" defer></script>
 </head>
 <body>
@@ -261,7 +262,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
             </aside>
         </div>
     <?php elseif ($page === 'login' || $page === 'register'): ?>
-        <section class="panel auth">
+        <section class="panel auth <?= $page === 'register' ? 'register-panel' : 'login-panel' ?>">
             <h1><?= esc($titles[$page]) ?></h1>
             <form class="stack" method="post">
                 <?= tokenField() ?><input type="hidden" name="action" value="<?= esc($page) ?>">
@@ -485,18 +486,18 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                         </div>
                     <?php endforeach; ?>
                 </section>
-                <aside class="panel purchase"><h2><?= esc(money(array_sum(array_column($courses, 'price')))) ?></h2><p>This is a simulated checkout. No payment details are collected.</p><?php actionForm('checkout', 'Confirm purchase', 0, 'button primary'); ?></aside>
+                <aside class="panel cart-summary"><h2><?= esc(money(array_sum(array_column($courses, 'price')))) ?></h2><p>This is a simulated checkout. No payment details are collected.</p><?php actionForm('checkout', 'Confirm purchase', 0, 'button primary'); ?></aside>
             </div>
         <?php endif; ?>
     <?php elseif ($page === 'library'): ?>
-        <h1 class="page-heading">My library</h1>
+        <h1 class="library-heading">My library</h1>
         <?php if ($courses): ?>
             <div class="course-grid"><?php foreach ($courses as $item) { courseCard($item, true); } ?></div>
         <?php else: ?>
             <div class="empty"><h2>No courses in your library yet</h2><p>Your purchases will appear here.</p><a class="button primary" href="/">Explore courses</a></div>
         <?php endif; ?>
     <?php else: ?>
-        <div class="empty"><h1><?= esc(http_response_code()) ?></h1><p><?= esc($errorMessage) ?></p><a class="button secondary" href="/">Back to courses</a></div>
+        <div class="empty error-panel"><h1><?= esc(http_response_code()) ?></h1><p><?= esc($errorMessage) ?></p><a class="button secondary" href="/">Back to courses</a></div>
     <?php endif; ?>
 </main>
 <footer><div class="shell">Course Commons <span>Student-to-student marketplace</span></div></footer>

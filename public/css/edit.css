@@ -1,0 +1,32 @@
+/* Seller editor, upload options, and outline controls. */
+
+.material-row { padding-block: 12px; border-top: 1px solid var(--line); }
+
+.check { display: flex; align-items: center; }
+
+.outline-instructions { margin-top: 22px; }
+
+.outline-instructions p { margin-top: 5px; font-size: .87rem; }
+
+.outline-form { grid-template-columns: minmax(0, 1fr) minmax(74px, .42fr); gap: 8px; margin-top: 8px; }
+
+.outline-form button { grid-column: 1 / -1; }
+
+.material-row { scroll-margin-top: 20px; }
+
+.listing-progress { margin: -5px 0 24px; }
+.listing-progress ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.listing-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); color: var(--muted); }
+.step-marker { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #f0edf5; color: var(--muted); font-weight: 750; }
+.step-copy, .step-copy strong, .step-copy > span { display: block; }
+.step-copy strong { color: var(--ink); }
+.step-copy > span { margin-top: 4px; font-size: .82rem; line-height: 1.45; }
+.step-copy .step-state { color: var(--muted); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.listing-step.is-current { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.listing-step.is-current .step-marker, .listing-step.is-complete .step-marker { background: var(--accent); color: #fff; }
+.listing-step.is-current .step-state, .listing-step.is-complete .step-state { color: var(--accent); }
+
+@media (max-width: 650px) {
+    .listing-progress ol { grid-template-columns: 1fr; gap: 8px; }
+    .listing-step { padding: 12px; }
+}
