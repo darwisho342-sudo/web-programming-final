@@ -61,7 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('catalog');
 
         case 'save-course':
-            if ($id && !ownedCourse($id, $userId)) {
+            $listing = $id ? ownedCourse($id, $userId) : false;
+            if ($id && !$listing) {
                 failPage(403, 'You can edit only your own active listings.');
                 return;
             }
@@ -82,21 +83,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $title, $description, $category, $price, $id, $userId,
                 ]);
             } else {
-                query('INSERT INTO courses (title, description, category_id, price, seller_id) VALUES (?, ?, ?, ?, ?)', [
+                query('INSERT INTO courses (title, description, category_id, price, seller_id, is_published)
+                       VALUES (?, ?, ?, ?, ?, FALSE)', [
                     $title, $description, $category, $price, $userId,
                 ]);
                 $id = (int) $db->lastInsertId();
             }
-            notice('Listing saved. Use the materials section to add a preview.');
+            notice($listing && $listing['is_published'] ? 'Listing updated.' : 'Draft saved. Add a preview when you’re ready to publish.');
             redirect('edit', ['id' => $id]);
 
+        case 'publish-course':
+            $listing = ownedCourse($id, $userId);
+            if (!$listing) {
+                failPage(403, 'You can publish only your own drafts.');
+                return;
+            }
+            if (!$listing['is_published']) {
+                $published = query(
+                    'UPDATE courses SET is_published = TRUE
+                     WHERE id = ? AND seller_id = ? AND archived_at IS NULL AND is_published = FALSE
+                     AND EXISTS (SELECT 1 FROM materials WHERE course_id = ? AND is_preview = TRUE)',
+                    [$id, $userId, $id]
+                );
+                if ($published->rowCount() === 0) {
+                    notice('Add a public preview before publishing.', 'error');
+                    redirect('edit', ['id' => $id]);
+                }
+            }
+            notice('Course published. Students can now find it in the catalog.');
+            redirect('course', ['id' => $id]);
+
         case 'archive':
-            if (!ownedCourse($id, $userId)) {
+            $listing = ownedCourse($id, $userId);
+            if (!$listing) {
                 failPage(403, 'You can remove only your own active listings.');
                 return;
             }
             query('UPDATE courses SET archived_at = CURRENT_TIMESTAMP WHERE id = ? AND seller_id = ? AND archived_at IS NULL', [$id, $userId]);
-            notice('Listing removed from the catalog. Existing buyers still have access.');
+            notice($listing['is_published'] ? 'Listing removed from the catalog. Existing buyers still have access.' : 'Draft removed.');
             redirect('seller');
 
         case 'upload':
@@ -157,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('edit', ['id' => $id]);
 
         case 'add-cart':
-            $course = one('SELECT id FROM courses WHERE id = ? AND archived_at IS NULL AND seller_id <> ?
+            $course = one('SELECT id FROM courses WHERE id = ? AND archived_at IS NULL AND is_published = TRUE AND seller_id <> ?
                            AND NOT EXISTS (SELECT 1 FROM purchases WHERE buyer_id = ? AND course_id = ?)',
                 [$id, $userId, $userId, $id]);
             if ($course) {

@@ -4,7 +4,7 @@ unset($_SESSION['notice']);
 
 $titles = [
     'catalog' => 'Explore courses', 'course' => $course['title'] ?? 'Course',
-    'seller' => 'Seller dashboard', 'edit' => $id ? 'Edit course' : 'Publish a course',
+    'seller' => 'Seller dashboard', 'edit' => $id ? (($course['is_published'] ?? false) ? 'Edit course' : 'Edit draft') : 'Create a course',
     'cart' => 'Your cart', 'library' => 'My library', 'login' => 'Sign in',
     'register' => 'Create an account', 'error' => 'Course Commons',
 ];
@@ -157,7 +157,8 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <?php if ($course['purchased']): ?>
                     <h2>In your library</h2><a class="button secondary" href="<?= esc(url('library')) ?>">My library</a>
                 <?php elseif ($ownsCourse): ?>
-                    <h2>Your course</h2>
+                    <h2><?= $course['is_published'] ? 'Your course' : 'Draft preview' ?></h2>
+                    <?php if (!$course['is_published']): ?><p>Only you can see this course and its materials until it’s published.</p><?php endif; ?>
                     <?php if (!$course['archived_at']): ?><a class="button secondary" href="<?= esc(url('edit', ['id' => $id])) ?>">Edit listing</a><?php endif; ?>
                 <?php else: ?>
                     <h2><?= esc(money($course['price'])) ?></h2><p>Includes access to all course materials.</p>
@@ -187,14 +188,14 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
         </section>
     <?php elseif ($page === 'seller'): ?>
         <div class="page-heading section-heading">
-            <h1>Seller dashboard</h1><a class="button primary" href="<?= esc(url('edit')) ?>">Publish a course</a>
+            <h1>Seller dashboard</h1><a class="button primary" href="<?= esc(url('edit')) ?>">Create a course</a>
         </div>
-        <?php if (!$courses): ?><div class="empty"><h2>No listings yet</h2><p>Publish your first course to share study materials with other students.</p></div><?php endif; ?>
+        <?php if (!$courses): ?><div class="empty"><h2>No listings yet</h2><p>Create a draft to start preparing your first course.</p></div><?php endif; ?>
         <?php foreach ($courses as $item): ?>
             <div class="panel list-row seller-row">
-                <div><h2><?= esc($item['title']) ?></h2><span class="muted"><?= esc($item['category']) ?> · <?= esc(money($item['price'])) ?></span></div>
+                <div><h2><?= esc($item['title']) ?></h2><span class="muted"><?= esc($item['category']) ?> · <?= esc(money($item['price'])) ?> · <?= $item['is_published'] ? 'Published' : 'Draft' ?></span></div>
                 <div class="actions">
-                    <a class="button secondary" href="<?= esc(url('course', ['id' => $item['id']])) ?>">View</a>
+                    <a class="button secondary" href="<?= esc(url('course', ['id' => $item['id']])) ?>"><?= $item['is_published'] ? 'View' : 'Preview' ?></a>
                     <a class="button secondary" href="<?= esc(url('edit', ['id' => $item['id']])) ?>">Edit</a>
                 </div>
             </div>
@@ -218,13 +219,14 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                     </label>
                     <label>Description<textarea name="description" rows="6" maxlength="8000" required><?= esc($course['description']) ?></textarea></label>
                     <label>Price (USD)<input name="price" type="number" required min="0" max="99999999.99" step="0.01" value="<?= esc($course['price']) ?>"></label>
-                    <button class="button primary" type="submit"><?= $id ? 'Save changes' : 'Publish listing' ?></button>
+                    <button class="button primary" type="submit"><?= $course['is_published'] ? 'Save changes' : 'Save draft' ?></button>
                 </form>
             </section>
             <?php if ($id): ?>
                 <div>
                     <section class="panel">
                         <h2>Materials</h2>
+                        <?php if (!$course['is_published']): ?><p>Mark at least one material as a preview before publishing.</p><?php endif; ?>
                         <form class="stack" method="post" enctype="multipart/form-data">
                             <?= tokenField() ?><input type="hidden" name="action" value="upload"><input type="hidden" name="id" value="<?= esc($id) ?>">
                             <label>Material title<input name="title" required maxlength="180"></label>
@@ -242,7 +244,21 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                             </div>
                         <?php endforeach; ?>
                     </section>
-                    <section class="panel"><h2>Remove listing</h2><p>Students who already purchased this course keep access.</p><?php actionForm('archive', 'Remove from catalog', $id, 'button secondary danger'); ?></section>
+                    <?php if (!$course['is_published']): ?>
+                        <section class="panel">
+                            <h2>Publish course</h2>
+                            <p>Publishing makes the saved listing and its previews visible to students.</p>
+                            <div class="actions">
+                                <a class="button secondary" href="<?= esc(url('course', ['id' => $id])) ?>">Preview draft</a>
+                                <?php actionForm('publish-course', 'Publish', $id, 'button primary'); ?>
+                            </div>
+                        </section>
+                    <?php endif; ?>
+                    <section class="panel">
+                        <h2><?= $course['is_published'] ? 'Remove listing' : 'Remove draft' ?></h2>
+                        <?php if ($course['is_published']): ?><p>Students who already purchased this course keep access.</p><?php endif; ?>
+                        <?php actionForm('archive', $course['is_published'] ? 'Remove from catalog' : 'Remove draft', $id, 'button secondary danger'); ?>
+                    </section>
                 </div>
             <?php endif; ?>
         </div>

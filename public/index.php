@@ -18,13 +18,13 @@ try {
     }
 
     if ($page === 'material') {
-        $material = one('SELECT m.*, c.seller_id, c.archived_at,
+        $material = one('SELECT m.*, c.seller_id, c.archived_at, c.is_published,
                          EXISTS (SELECT 1 FROM purchases p WHERE p.buyer_id = ? AND p.course_id = c.id) AS purchased
                          FROM materials m JOIN courses c ON c.id = m.course_id WHERE m.id = ?', [$userId, $id]);
         if (!$material) {
             failPage(404, 'This material could not be found.');
         } elseif (!((int) $material['seller_id'] === $userId || $material['purchased']
-                     || ($material['is_preview'] && $material['archived_at'] === null))) {
+                     || ($material['is_preview'] && $material['is_published'] && $material['archived_at'] === null))) {
             failPage(403, 'Purchase the course to open its full materials.');
         } else {
             $name = basename($material['storage_path']);
@@ -65,7 +65,7 @@ try {
             };
             $sql = 'SELECT c.*, k.name AS category, u.display_name AS seller
                     FROM courses c JOIN categories k ON k.id = c.category_id
-                    JOIN users u ON u.id = c.seller_id WHERE c.archived_at IS NULL';
+                    JOIN users u ON u.id = c.seller_id WHERE c.archived_at IS NULL AND c.is_published = TRUE';
             $params = [];
             if ($search !== '') {
                 $term = '%' . strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
@@ -85,7 +85,7 @@ try {
                            FROM courses c JOIN categories k ON k.id = c.category_id
                            JOIN users u ON u.id = c.seller_id WHERE c.id = ?', [$userId, $id]);
             $ownsCourse = $course && (int) $course['seller_id'] === $userId;
-            if (!$course || ($course['archived_at'] !== null && !$course['purchased'] && !$ownsCourse)) {
+            if (!$course || ((!$course['is_published'] || $course['archived_at'] !== null) && !$course['purchased'] && !$ownsCourse)) {
                 failPage(404, 'This course is no longer available.');
                 break;
             }
@@ -98,7 +98,7 @@ try {
             break;
 
         case 'edit':
-            $course = $id ? ownedCourse($id, $userId) : ['title' => '', 'description' => '', 'category_id' => 0, 'price' => ''];
+            $course = $id ? ownedCourse($id, $userId) : ['title' => '', 'description' => '', 'category_id' => 0, 'price' => '', 'is_published' => false];
             if (!$course) {
                 failPage(403, 'You can manage only your own active listings.');
                 break;

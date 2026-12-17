@@ -85,7 +85,7 @@ function cartCourses(int $userId, bool $lock = false): array
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
     return query(
         "SELECT c.*, k.name AS category FROM courses c JOIN categories k ON k.id = c.category_id
-         WHERE c.id IN ($placeholders) AND c.archived_at IS NULL AND c.seller_id <> ?
+         WHERE c.id IN ($placeholders) AND c.archived_at IS NULL AND c.is_published = TRUE AND c.seller_id <> ?
          AND NOT EXISTS (SELECT 1 FROM purchases p WHERE p.course_id = c.id AND p.buyer_id = ?)
          ORDER BY c.id" . ($lock ? ' FOR UPDATE' : ''),
         [...$ids, $userId, $userId]

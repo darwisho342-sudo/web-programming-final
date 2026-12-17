@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS courses (
     title VARCHAR(180) NOT NULL,
     description TEXT NOT NULL,
     price DECIMAL(10, 2) UNSIGNED NOT NULL,
+    is_published BOOLEAN NOT NULL DEFAULT TRUE,
     archived_at DATETIME DEFAULT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (seller_id) REFERENCES users (id),
