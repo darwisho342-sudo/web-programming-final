@@ -6,7 +6,7 @@ $titles = [
     'catalog' => 'Explore courses', 'course' => $course['title'] ?? 'Course',
     'seller' => 'Seller dashboard', 'edit' => $id ? (($course['is_published'] ?? false) ? 'Edit course' : 'Edit draft') : 'Create a course',
     'cart' => 'Your cart', 'library' => 'My library', 'login' => 'Sign in',
-    'register' => 'Create an account', 'error' => 'Course Commons',
+    'register' => 'Create an account', 'admin' => 'Admin dashboard', 'error' => 'Course Commons',
 ];
 
 function courseCard(array $course, bool $library = false): void
@@ -77,6 +77,9 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <a href="<?= esc(url('seller')) ?>" <?= in_array($page, ['seller', 'edit'], true) ? 'aria-current="page"' : '' ?>>Sell</a>
                 <a href="<?= esc(url('library')) ?>" <?= $page === 'library' ? 'aria-current="page"' : '' ?>>My library</a>
                 <a href="<?= esc(url('cart')) ?>" <?= $page === 'cart' ? 'aria-current="page"' : '' ?>>Cart <span class="count"><?= count(cartIds()) ?></span></a>
+                <?php if ($user['is_admin']): ?>
+                    <a href="<?= esc(url('admin')) ?>" <?= $page === 'admin' ? 'aria-current="page"' : '' ?>>Admin</a>
+                <?php endif; ?>
                 <?php actionForm('logout', 'Sign out', 0, 'button quiet'); ?>
             <?php else: ?>
                 <a href="<?= esc(url('login')) ?>">Sign in</a>
@@ -200,7 +203,11 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <?php if ($page === 'register'): ?>
                     <label>Display name<input name="name" autocomplete="name" required maxlength="100"></label>
                 <?php endif; ?>
-                <label>Email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+                <?php if ($page === 'register'): ?>
+                    <label>Email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+                <?php else: ?>
+                    <label>Username or email<input name="identifier" autocomplete="username" required maxlength="254"></label>
+                <?php endif; ?>
                 <label>Password<input type="password" name="password" autocomplete="<?= $page === 'register' ? 'new-password' : 'current-password' ?>" required <?= $page === 'register' ? 'minlength="8"' : '' ?>></label>
                 <button class="button primary" type="submit"><?= esc($titles[$page]) ?></button>
             </form>
@@ -208,6 +215,16 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <a class="text-link" href="<?= esc(url($page === 'register' ? 'login' : 'register')) ?>"><?= $page === 'register' ? 'Sign in' : 'Create an account' ?></a>
             </p>
         </section>
+    <?php elseif ($page === 'admin'): ?>
+        <h1 class="page-heading">Admin dashboard</h1>
+        <div class="course-grid">
+            <?php foreach ($overview as $label => $total): ?>
+                <section class="panel">
+                    <h2><?= esc($label) ?></h2>
+                    <p><?= esc($total) ?></p>
+                </section>
+            <?php endforeach; ?>
+        </div>
     <?php elseif ($page === 'seller'): ?>
         <div class="page-heading section-heading">
             <h1>Seller dashboard</h1><a class="button primary" href="<?= esc(url('edit')) ?>">Create a course</a>

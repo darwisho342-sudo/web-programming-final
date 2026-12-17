@@ -6,13 +6,13 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 
 $page = field($_GET, 'page') ?: 'catalog';
 $userId = (int) ($_SESSION['user_id'] ?? 0);
-$user = $userId ? one('SELECT id, display_name FROM users WHERE id = ?', [$userId]) : false;
+$user = $userId ? one('SELECT id, display_name, is_admin FROM users WHERE id = ?', [$userId]) : false;
 $id = (int) field($_GET, 'id');
 
 try {
     require dirname(__DIR__) . '/src/actions.php';
 
-    if (in_array($page, ['cart', 'library', 'seller', 'edit'], true) && !$user) {
+    if (in_array($page, ['cart', 'library', 'seller', 'edit', 'admin'], true) && !$user) {
         notice('Sign in to continue.', 'error');
         redirect('login');
     }
@@ -123,6 +123,18 @@ try {
         case 'library':
             $courses = query('SELECT c.*, k.name AS category FROM purchases p JOIN courses c ON c.id = p.course_id
                               JOIN categories k ON k.id = c.category_id WHERE p.buyer_id = ? ORDER BY p.purchased_at DESC', [$userId])->fetchAll();
+            break;
+
+        case 'admin':
+            if (!$user['is_admin']) {
+                failPage(403, 'This page is available to admins only.');
+                break;
+            }
+            $overview = [
+                'Accounts' => query('SELECT COUNT(*) FROM users')->fetchColumn(),
+                'Published courses' => query('SELECT COUNT(*) FROM courses WHERE is_published = TRUE AND archived_at IS NULL')->fetchColumn(),
+                'Purchases' => query('SELECT COUNT(*) FROM purchases')->fetchColumn(),
+            ];
             break;
 
         case 'login':

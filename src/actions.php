@@ -36,16 +36,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $account = one('SELECT id, password_hash FROM users WHERE email = ?', [$email]);
+        $identifier = $action === 'login' ? strtolower(field($_POST, 'identifier') ?: $email) : $email;
+        $account = str_contains($identifier, '@')
+            ? one('SELECT id, password_hash, is_admin FROM users WHERE email = ?', [$identifier])
+            : one('SELECT id, password_hash, is_admin FROM users WHERE username = ?', [$identifier]);
         if (!$account || !password_verify($password, $account['password_hash'])) {
-            notice('Email or password is incorrect.', 'error');
+            notice('Username, email, or password is incorrect.', 'error');
             redirect('login');
         }
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int) $account['id'];
         unset($_SESSION['csrf']);
         notice($action === 'register' ? 'Your account is ready.' : 'You’re signed in.');
-        redirect('catalog');
+        redirect($account['is_admin'] ? 'admin' : 'catalog');
     }
 
     if (!$user) {

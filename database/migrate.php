@@ -8,12 +8,21 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $db = require dirname(__DIR__) . '/config/database.php';
-$column = $db->query("SELECT 1 FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'courses' AND COLUMN_NAME = 'is_published'");
+$migrationColumns = [
+    ['courses', 'is_published', 'ALTER TABLE courses ADD COLUMN is_published BOOLEAN NOT NULL DEFAULT TRUE AFTER price'],
+    ['users', 'username', 'ALTER TABLE users ADD COLUMN username VARCHAR(60) DEFAULT NULL UNIQUE'],
+    ['users', 'is_admin', 'ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT FALSE'],
+];
+$column = $db->prepare('SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
 
-if (!$column->fetchColumn()) {
+foreach ($migrationColumns as [$table, $name, $statement]) {
+    $column->execute([$table, $name]);
+    if ($column->fetchColumn()) {
+        continue;
+    }
     try {
-        $db->exec('ALTER TABLE courses ADD COLUMN is_published BOOLEAN NOT NULL DEFAULT TRUE AFTER price');
+        $db->exec($statement);
     } catch (PDOException $error) {
         if ((int) ($error->errorInfo[1] ?? 0) !== 1060) {
             throw $error;

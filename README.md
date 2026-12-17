@@ -32,6 +32,14 @@ If you set up the database before draft listings or YouTube previews were added,
 & 'D:\xamp\php\php.exe' database/seed.php
 ```
 
+## Local admin account
+
+Run the migration before using an admin account on an existing database. To create an admin, run the CLI command below with the username and a local demo email address. It prints the generated password once. Sign in using the username and password to open the admin dashboard.
+
+```powershell
+& 'D:\xamp\php\php.exe' database/create-admin.php 'your admin name' 'admin@example.test'
+```
+
 ## Demonstration
 
 The demo accounts use the password CourseDemo2026!. Maya and Nora have sample listings. Some courses include free YouTube previews credited to their publishers. Watching the videos requires an internet connection. The exercise and practice-note files are served locally.
