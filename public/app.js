@@ -1,5 +1,12 @@
 const description = document.querySelector('#course-description');
 const descriptionCount = document.querySelector('#description-count');
+const scrollStorageKey = 'course-commons-scroll-position';
+
+const savedScrollPosition = sessionStorage.getItem(scrollStorageKey);
+if (savedScrollPosition !== null) {
+    sessionStorage.removeItem(scrollStorageKey);
+    window.requestAnimationFrame(() => window.scrollTo(0, Number(savedScrollPosition)));
+}
 
 if (description && descriptionCount) {
     const updateCount = () => {
@@ -34,5 +41,8 @@ document.addEventListener('submit', (event) => {
     const message = action && confirmationMessages.get(action.value);
     if (message && !window.confirm(message)) {
         event.preventDefault();
+        return;
     }
+    sessionStorage.setItem(scrollStorageKey, String(window.scrollY));
 });
+

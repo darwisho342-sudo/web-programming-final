@@ -66,7 +66,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
     <title><?= esc($titles[$page]) ?> · Course Commons</title>
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/app.css">
-    <?php if ($page === 'edit'): ?><script src="/app.js" defer></script><?php endif; ?>
+    <script src="/app.js" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -142,7 +142,17 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
             <?php if ($courses): ?>
                 <div class="course-grid"><?php foreach ($courses as $item) { courseCard($item); } ?></div>
             <?php else: ?>
-                <div class="empty"><h3>No courses found</h3><p>Try a different title or subject.</p><a class="button secondary" href="/">Clear filters</a></div>
+                <div class="empty">
+                    <h3>No courses found</h3>
+                    <?php if ($search !== ''): ?>
+                        <p>No courses match “<?= esc($search) ?>”. Try another title or subject, or clear your filters.</p>
+                    <?php elseif ($categoryId > 0): ?>
+                        <p>There are no courses in this subject yet. Browse all subjects to see the full catalog.</p>
+                    <?php else: ?>
+                        <p>There are no course listings yet. Check back soon for new study materials.</p>
+                    <?php endif; ?>
+                    <a class="button secondary" href="/">Clear filters</a>
+                </div>
             <?php endif; ?>
         </section>
     <?php elseif ($page === 'course'): ?>
@@ -303,8 +313,36 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
             </div>
         <?php endforeach; ?>
     <?php elseif ($page === 'edit'): ?>
+        <?php
+        $hasPreview = (bool) array_filter($materials, static fn(array $material): bool => (bool) $material['is_preview']);
+        $workflowStep = !$id ? 1 : (($course['is_published'] ?? false) ? 4 : ($hasPreview ? 3 : 2));
+        $listingSteps = [
+            ['Details', 'Save the title, subject, description, and price.'],
+            ['Preview', 'Upload a sample students can open before buying.'],
+            ['Publish', 'Make your finished listing visible in the catalog.'],
+        ];
+        ?>
         <a class="back" href="<?= esc(url('seller')) ?>">← Seller dashboard</a>
         <h1 class="page-heading"><?= esc($titles[$page]) ?></h1>
+        <nav class="listing-progress" aria-label="Course listing progress">
+            <ol>
+                <?php foreach ($listingSteps as $index => [$label, $description]): ?>
+                    <?php
+                    $step = $index + 1;
+                    $isCurrent = $workflowStep === $step;
+                    $isComplete = $workflowStep > $step;
+                    ?>
+                    <li class="listing-step<?= $isCurrent ? ' is-current' : '' ?><?= $isComplete ? ' is-complete' : '' ?>" <?= $isCurrent ? 'aria-current="step"' : '' ?>>
+                        <span class="step-marker" aria-hidden="true"><?= $isComplete ? '✓' : $step ?></span>
+                        <span class="step-copy">
+                            <strong><?= esc($label) ?></strong>
+                            <span><?= esc($description) ?></span>
+                            <span class="step-state"><?= $isComplete ? 'Complete' : ($isCurrent ? 'In progress' : 'Next') ?></span>
+                        </span>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+        </nav>
         <div class="detail-layout">
             <section class="panel">
                 <h2>Listing details</h2>
@@ -400,3 +438,4 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
 <footer><div class="shell">Course Commons <span>Student-to-student marketplace</span></div></footer>
 </body>
 </html>
+

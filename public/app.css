@@ -239,10 +239,21 @@ input::placeholder { color: var(--muted); opacity: 1; }
 }
 .back { display: inline-block; margin-bottom: 20px; font-size: .9rem; color: var(--accent); font-weight: 700; }
 .page-heading { margin-bottom: 24px; }
+.listing-progress { margin: -5px 0 24px; }
+.listing-progress ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.listing-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; gap: 10px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); color: var(--muted); }
+.step-marker { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #f0edf5; color: var(--muted); font-weight: 750; }
+.step-copy, .step-copy strong, .step-copy > span { display: block; }
+.step-copy strong { color: var(--ink); }
+.step-copy > span { margin-top: 4px; font-size: .82rem; line-height: 1.45; }
+.step-copy .step-state { color: var(--muted); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.listing-step.is-current { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.listing-step.is-current .step-marker, .listing-step.is-complete .step-marker { background: var(--accent); color: #fff; }
+.listing-step.is-current .step-state, .listing-step.is-complete .step-state { color: var(--accent); }
 .detail-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr); gap: 24px; align-items: start; }
 .detail-header { padding: 21px 0 25px; }
 .detail-header h1 { margin: 18px 0 8px; overflow-wrap: anywhere; }
-.detail-header p, .panel p, .empty p { color: var(--muted); line-height: 1.6; }
+.detail-header p, .panel p, .empty p { max-width: 68ch; color: var(--muted); line-height: 1.6; }
 .panel {
     background: var(--paper);
     border: 1px solid var(--line);
@@ -254,7 +265,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .panel h2 { margin-bottom: 13px; }
 .panel p { margin-bottom: 12px; }
 .panel p:last-child { margin-bottom: 0; }
-.description { white-space: pre-line; overflow-wrap: anywhere; }
+.description { max-width: 68ch; white-space: pre-line; overflow-wrap: anywhere; }
 .video-preview { display: block; width: 100%; min-height: 200px; aspect-ratio: 16 / 9; margin-bottom: 12px; border: 0; border-radius: 9px; background: var(--media); }
 .purchase .button { width: 100%; }
 .list-row { display: flex; gap: 14px; justify-content: space-between; align-items: center; padding-block: 13px; border-top: 1px solid var(--line); }
@@ -352,9 +363,12 @@ a.admin-row-title:hover { color: var(--accent); text-decoration: underline; text
     .hero-art::after { background: linear-gradient(90deg, #251a50 8%, rgba(37, 26, 80, .12)); }
     .catalog { margin-top: 30px; }
     .detail-layout, .course-grid { grid-template-columns: 1fr; gap: 14px; }
+    .listing-progress ol { grid-template-columns: 1fr; gap: 8px; }
+    .listing-step { padding: 12px; }
     .list-row { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
     .course-card:hover, .course-card:hover .course-cover img { transform: none; }
 }
+
