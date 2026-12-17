@@ -62,8 +62,9 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
     <title><?= esc($titles[$page]) ?> · Course Commons</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/app.css">
     <?php if ($page === 'edit'): ?><script src="/app.js" defer></script><?php endif; ?>
 </head>
@@ -85,6 +86,11 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <a href="<?= esc(url('login')) ?>">Sign in</a>
                 <a class="button primary" href="<?= esc(url('register')) ?>">Create account</a>
             <?php endif; ?>
+            <button type="button" class="theme-toggle" role="switch" aria-label="Dark mode"
+                    aria-checked="false" title="Dark mode" hidden>
+                <span class="theme-sun" aria-hidden="true">☀︎</span>
+                <span class="theme-moon" aria-hidden="true">☾</span>
+            </button>
         </nav>
     </div>
 </header>
