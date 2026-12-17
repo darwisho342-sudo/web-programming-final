@@ -176,6 +176,8 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                     <h3>No courses found</h3>
                     <?php if ($search !== ''): ?>
                         <p>No courses match “<?= esc($search) ?>”. Try another title or subject, or clear your filters.</p>
+                    <?php elseif ($videoOnly): ?>
+                        <p>No courses with a video preview match these filters. Try another subject or turn off the video filter.</p>
                     <?php elseif ($categoryId > 0): ?>
                         <p>There are no courses in this subject yet. Browse all subjects to see the full catalog.</p>
                     <?php else: ?>

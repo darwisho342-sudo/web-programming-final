@@ -1,12 +1,19 @@
+const scrollStorageKey = 'course-commons-scroll-position';
+const editorUrl = window.location.pathname + window.location.search;
+const staysInEditor = new Set(['save-course', 'upload', 'material-preview', 'material-remove']);
+
+try {
+    const saved = JSON.parse(sessionStorage.getItem(scrollStorageKey));
+    sessionStorage.removeItem(scrollStorageKey);
+    if (!window.location.hash && saved?.url === editorUrl && Number.isFinite(saved.y) && saved.y >= 0) {
+        window.requestAnimationFrame(() => window.scrollTo(0, saved.y));
+    }
+} catch {
+    // Scroll restoration is optional when the browser restricts session storage.
+}
+
 const description = document.querySelector('#course-description');
 const descriptionCount = document.querySelector('#description-count');
-const scrollStorageKey = 'course-commons-scroll-position';
-
-const savedScrollPosition = sessionStorage.getItem(scrollStorageKey);
-if (savedScrollPosition !== null) {
-    sessionStorage.removeItem(scrollStorageKey);
-    window.requestAnimationFrame(() => window.scrollTo(0, Number(savedScrollPosition)));
-}
 
 if (description && descriptionCount) {
     const updateCount = () => {
@@ -37,12 +44,18 @@ const confirmationMessages = new Map([
 ]);
 
 document.addEventListener('submit', (event) => {
-    const action = event.target.querySelector('input[name="action"]');
-    const message = action && confirmationMessages.get(action.value);
+    const action = event.target.querySelector('input[name="action"]')?.value;
+    const message = confirmationMessages.get(action);
     if (message && !window.confirm(message)) {
         event.preventDefault();
         return;
     }
-    sessionStorage.setItem(scrollStorageKey, String(window.scrollY));
+    if (event.defaultPrevented || !description || !staysInEditor.has(action)) {
+        return;
+    }
+    try {
+        sessionStorage.setItem(scrollStorageKey, JSON.stringify({url: editorUrl, y: window.scrollY}));
+    } catch {
+        // The form can still submit if the browser restricts session storage.
+    }
 });
-
