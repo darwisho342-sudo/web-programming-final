@@ -59,6 +59,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
     <meta name="color-scheme" content="light">
     <title><?= esc($titles[$page]) ?> · Course Commons</title>
     <link rel="stylesheet" href="/app.css">
+    <?php if ($page === 'edit'): ?><script src="/app.js" defer></script><?php endif; ?>
 </head>
 <body>
 <header class="site-header">
@@ -217,7 +218,12 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                             <?php endforeach; ?>
                         </select>
                     </label>
-                    <label>Description<textarea name="description" rows="6" maxlength="8000" required><?= esc($course['description']) ?></textarea></label>
+                    <div>
+                        <label>Description
+                            <textarea id="course-description" name="description" rows="6" maxlength="8000" aria-describedby="description-count" required><?= esc($course['description']) ?></textarea>
+                        </label>
+                        <span id="description-count" class="muted" hidden></span>
+                    </div>
                     <label>Price (USD)<input name="price" type="number" required min="0" max="99999999.99" step="0.01" value="<?= esc($course['price']) ?>"></label>
                     <button class="button primary" type="submit"><?= $course['is_published'] ? 'Save changes' : 'Save draft' ?></button>
                 </form>
