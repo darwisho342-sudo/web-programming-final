@@ -216,14 +216,71 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
             </p>
         </section>
     <?php elseif ($page === 'admin'): ?>
-        <h1 class="page-heading">Admin dashboard</h1>
-        <div class="course-grid">
-            <?php foreach ($overview as $label => $total): ?>
-                <section class="panel">
-                    <h2><?= esc($label) ?></h2>
-                    <p><?= esc($total) ?></p>
-                </section>
+        <header class="admin-heading">
+            <div>
+                <h1>Admin dashboard</h1>
+                <p>Track your marketplace’s listings, accounts, and simulated purchases.</p>
+            </div>
+            <a class="button" href="<?= esc(url('catalog')) ?>">View catalog <span aria-hidden="true">↗</span></a>
+        </header>
+
+        <?php $metrics = [
+            'published' => 'Published courses',
+            'drafts' => 'Active drafts',
+            'accounts' => 'Registered accounts',
+            'purchases' => 'Simulated purchases',
+        ]; ?>
+        <dl class="admin-metrics" aria-label="Marketplace totals">
+            <?php foreach ($metrics as $metric => $label): ?>
+                <div class="admin-metric <?= esc($metric) ?>">
+                    <dt><?= esc($label) ?></dt>
+                    <dd><?= esc(number_format((int) $overview[$metric])) ?></dd>
+                </div>
             <?php endforeach; ?>
+        </dl>
+
+        <div class="admin-activity">
+            <section class="panel admin-panel">
+                <h2>Recent listings</h2>
+                <?php if (!$recentCourses): ?>
+                    <p>No listings yet.</p>
+                <?php else: ?>
+                    <ul class="admin-rows">
+                        <?php foreach ($recentCourses as $item): ?>
+                            <li>
+                                <div class="admin-row-copy">
+                                    <?php if ($item['listing_status'] === 'published'): ?>
+                                        <a class="admin-row-title" href="<?= esc(url('course', ['id' => $item['id']])) ?>"><?= esc($item['title']) ?></a>
+                                    <?php else: ?>
+                                        <span class="admin-row-title"><?= esc($item['title']) ?></span>
+                                    <?php endif; ?>
+                                    <span class="admin-row-detail">By <?= esc($item['seller']) ?></span>
+                                </div>
+                                <span class="admin-status <?= esc($item['listing_status']) ?>"><?= esc(ucfirst($item['listing_status'])) ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
+            <section class="panel admin-panel">
+                <h2>Recent purchases</h2>
+                <?php if (!$recentPurchases): ?>
+                    <p>No purchases yet.</p>
+                <?php else: ?>
+                    <ul class="admin-rows">
+                        <?php foreach ($recentPurchases as $purchase): ?>
+                            <?php $when = new DateTimeImmutable($purchase['purchased_at']); ?>
+                            <li>
+                                <div class="admin-row-copy">
+                                    <span class="admin-row-title"><?= esc($purchase['title']) ?></span>
+                                    <time class="admin-row-detail" datetime="<?= esc($when->format('Y-m-d')) ?>"><?= esc($when->format('M j, Y')) ?></time>
+                                </div>
+                                <span class="admin-amount"><?= esc(money($purchase['price_paid'])) ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
         </div>
     <?php elseif ($page === 'seller'): ?>
         <div class="page-heading section-heading">

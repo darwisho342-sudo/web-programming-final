@@ -130,11 +130,21 @@ try {
                 failPage(403, 'This page is available to admins only.');
                 break;
             }
-            $overview = [
-                'Accounts' => query('SELECT COUNT(*) FROM users')->fetchColumn(),
-                'Published courses' => query('SELECT COUNT(*) FROM courses WHERE is_published = TRUE AND archived_at IS NULL')->fetchColumn(),
-                'Purchases' => query('SELECT COUNT(*) FROM purchases')->fetchColumn(),
-            ];
+            $overview = one('SELECT
+                (SELECT COUNT(*) FROM users) AS accounts,
+                COUNT(CASE WHEN is_published = TRUE AND archived_at IS NULL THEN 1 END) AS published,
+                COUNT(CASE WHEN is_published = FALSE AND archived_at IS NULL THEN 1 END) AS drafts,
+                (SELECT COUNT(*) FROM purchases) AS purchases
+                FROM courses');
+            $recentCourses = query('SELECT c.id, c.title, c.created_at, u.display_name AS seller,
+                CASE WHEN c.archived_at IS NOT NULL THEN \'archived\'
+                     WHEN c.is_published = TRUE THEN \'published\'
+                     ELSE \'draft\' END AS listing_status
+                FROM courses c JOIN users u ON u.id = c.seller_id
+                ORDER BY c.created_at DESC, c.id DESC LIMIT 6')->fetchAll();
+            $recentPurchases = query('SELECT c.title, p.price_paid, p.purchased_at
+                FROM purchases p JOIN courses c ON c.id = p.course_id
+                ORDER BY p.purchased_at DESC, p.buyer_id DESC, p.course_id DESC LIMIT 6')->fetchAll();
             break;
 
         case 'login':
