@@ -56,6 +56,9 @@ h3 { font-size: 1.07rem; }
 .filters { display: flex; gap: .55rem; flex-wrap: wrap; margin-bottom: 24px; }
 .filters a, .tag { padding: .42rem .8rem; font-size: .84rem; font-weight: 650; border-radius: 50px; border: 1px solid var(--line); }
 .filters a:hover, .filters .selected, .tag { background: #e6ecd4; border-color: #e0e8cb; }
+.sort-form { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+.sort-form label { font-weight: 650; }
+.sort-form select { min-height: 42px; min-width: 190px; border: 1px solid #bfc1b3; border-radius: 7px; padding: .55rem .7rem; background: var(--paper); color: var(--ink); }
 .course-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .course-card { display: block; overflow: hidden; min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; transition: box-shadow .18s; }
 .course-card:hover { box-shadow: 0 8px 28px #242b2019; }
@@ -118,6 +121,7 @@ footer .shell { display: flex; flex-wrap: wrap; justify-content: space-between; 
     .detail-layout, .course-grid { grid-template-columns: 1fr; gap: 12px; }
     .course-cover { min-height: 120px; }
     .list-row { flex-wrap: wrap; }
+    .sort-form { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }

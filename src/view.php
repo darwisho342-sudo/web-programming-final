@@ -88,6 +88,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <form class="search" action="/" method="get" role="search">
                     <input type="hidden" name="page" value="catalog">
                     <?php if ($categoryId > 0): ?><input type="hidden" name="category" value="<?= esc($categoryId) ?>"><?php endif; ?>
+                    <input type="hidden" name="sort" value="<?= esc($sort) ?>">
                     <label class="sr-only" for="catalog-search">Search by course title or subject</label>
                     <input id="catalog-search" name="q" value="<?= esc($search) ?>" placeholder="Search a course or subject">
                     <button class="button primary" type="submit">Search <span aria-hidden="true">↗</span></button>
@@ -101,11 +102,23 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <span><?= count($courses) ?> <?= count($courses) === 1 ? 'course' : 'courses' ?></span>
             </div>
             <div class="filters" aria-label="Filter by subject">
-                <a class="<?= $categoryId === 0 ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search])) ?>">All subjects</a>
+                <a class="<?= $categoryId === 0 ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search, 'sort' => $sort])) ?>">All subjects</a>
                 <?php foreach ($categories as $category): ?>
-                    <a class="<?= $categoryId === (int) $category['id'] ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search, 'category' => $category['id']])) ?>"><?= esc($category['name']) ?></a>
+                    <a class="<?= $categoryId === (int) $category['id'] ? 'selected' : '' ?>" href="<?= esc(url('catalog', ['q' => $search, 'category' => $category['id'], 'sort' => $sort])) ?>"><?= esc($category['name']) ?></a>
                 <?php endforeach; ?>
             </div>
+            <form class="sort-form" action="/" method="get">
+                <input type="hidden" name="page" value="catalog">
+                <input type="hidden" name="q" value="<?= esc($search) ?>">
+                <?php if ($categoryId > 0): ?><input type="hidden" name="category" value="<?= esc($categoryId) ?>"><?php endif; ?>
+                <label for="catalog-sort">Sort by</label>
+                <select id="catalog-sort" name="sort">
+                    <?php foreach ($sortOptions as $value => $label): ?>
+                        <option value="<?= esc($value) ?>" <?= $sort === $value ? 'selected' : '' ?>><?= esc($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button class="button secondary" type="submit">Apply</button>
+            </form>
             <?php if ($courses): ?>
                 <div class="course-grid"><?php foreach ($courses as $item) { courseCard($item); } ?></div>
             <?php else: ?>

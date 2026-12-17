@@ -49,6 +49,20 @@ try {
         case 'catalog':
             $search = field($_GET, 'q');
             $categoryId = (int) field($_GET, 'category');
+            $sort = field($_GET, 'sort');
+            $sortOptions = [
+                'newest' => 'Newest',
+                'price_asc' => 'Price: low to high',
+                'price_desc' => 'Price: high to low',
+            ];
+            if (!array_key_exists($sort, $sortOptions)) {
+                $sort = 'newest';
+            }
+            $orderBy = match ($sort) {
+                'price_asc' => 'c.price ASC, c.created_at DESC, c.id DESC',
+                'price_desc' => 'c.price DESC, c.created_at DESC, c.id DESC',
+                default => 'c.created_at DESC, c.id DESC',
+            };
             $sql = 'SELECT c.*, k.name AS category, u.display_name AS seller
                     FROM courses c JOIN categories k ON k.id = c.category_id
                     JOIN users u ON u.id = c.seller_id WHERE c.archived_at IS NULL';
@@ -62,7 +76,7 @@ try {
                 $sql .= ' AND c.category_id = ?';
                 $params[] = $categoryId;
             }
-            $courses = query($sql . ' ORDER BY c.created_at DESC, c.id DESC', $params)->fetchAll();
+            $courses = query($sql . ' ORDER BY ' . $orderBy, $params)->fetchAll();
             break;
 
         case 'course':
