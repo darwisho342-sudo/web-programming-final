@@ -29,6 +29,14 @@ CREATE TABLE IF NOT EXISTS courses (
     FOREIGN KEY (category_id) REFERENCES categories (id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS course_video_previews (
+    course_id INT UNSIGNED PRIMARY KEY,
+    video_id CHAR(11) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    title VARCHAR(180) NOT NULL,
+    publisher VARCHAR(100) NOT NULL,
+    FOREIGN KEY (course_id) REFERENCES courses (id)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS materials (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     course_id INT UNSIGNED NOT NULL,

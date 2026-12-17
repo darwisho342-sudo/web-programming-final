@@ -22,4 +22,14 @@ if (!$column->fetchColumn()) {
     }
 }
 
-echo 'Draft listing schema is ready.' . PHP_EOL;
+$db->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS course_video_previews (
+    course_id INT UNSIGNED PRIMARY KEY,
+    video_id CHAR(11) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    title VARCHAR(180) NOT NULL,
+    publisher VARCHAR(100) NOT NULL,
+    FOREIGN KEY (course_id) REFERENCES courses (id)
+) ENGINE=InnoDB
+SQL);
+
+echo 'Marketplace schema is ready.' . PHP_EOL;

@@ -25,15 +25,16 @@ The PDO connection defaults to 127.0.0.1:3306, database course_marketplace, user
 
 ## Update an existing database
 
-If you set up the database before draft listings were added, run this once from the project folder. It adds the draft flag and keeps existing courses published. Fresh installs already have the column.
+If you set up the database before draft listings or YouTube previews were added, run the migration and then refresh the demo data. Existing courses and purchases are preserved. Fresh installs already have the current schema.
 
 ```powershell
 & 'D:\xamp\php\php.exe' database/migrate.php
+& 'D:\xamp\php\php.exe' database/seed.php
 ```
 
 ## Demonstration
 
-Both demo accounts use the password CourseDemo2026!.
+The demo accounts use the password CourseDemo2026!. Maya and Nora have sample listings. Some courses include free YouTube previews credited to their publishers. Watching the videos requires an internet connection. The exercise and practice-note files are served locally.
 
 - Seller: maya@example.test. Create a Java listing from Sell and choose Save draft. Upload a preview PDF or TXT and a separate practice exercise or MP4 as a private material. Open Preview draft to check the listing, then choose Publish.
 - Buyer: sam@example.test. Search by title or subject, try sorting by price, open the preview, and confirm the simulated purchase. Open the full material from My library.

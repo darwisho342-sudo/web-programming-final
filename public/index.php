@@ -90,6 +90,7 @@ try {
                 break;
             }
             $materials = query('SELECT id, title, is_preview FROM materials WHERE course_id = ? ORDER BY is_preview DESC, id', [$id])->fetchAll();
+            $videoPreview = one('SELECT video_id, title, publisher FROM course_video_previews WHERE course_id = ?', [$id]);
             break;
 
         case 'seller':

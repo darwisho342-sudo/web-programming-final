@@ -84,6 +84,7 @@ h3 { font-size: 1.07rem; }
 .panel p { margin-bottom: 12px; }
 .panel p:last-child { margin-bottom: 0; }
 .description { white-space: pre-line; overflow-wrap: anywhere; }
+.video-preview { display: block; width: 100%; min-height: 200px; aspect-ratio: 16 / 9; margin-bottom: 12px; border: 0; border-radius: 8px; background: #23241e; }
 .purchase .button { width: 100%; }
 .list-row { display: flex; gap: 14px; justify-content: space-between; align-items: center; padding-block: 13px; border-top: 1px solid var(--line); }
 .seller-row { border: 1px solid var(--line); align-items: center; }

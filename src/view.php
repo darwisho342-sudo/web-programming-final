@@ -139,6 +139,17 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                     <h2>About this course</h2>
                     <p class="description"><?= esc($course['description']) ?></p>
                 </section>
+                <?php if ($videoPreview && preg_match('/\A[A-Za-z0-9_-]{11}\z/', $videoPreview['video_id'])): ?>
+                    <section class="panel">
+                        <h2>Free video preview</h2>
+                        <p><?= esc($videoPreview['title']) ?> by <?= esc($videoPreview['publisher']) ?></p>
+                        <iframe class="video-preview" src="https://www.youtube-nocookie.com/embed/<?= esc($videoPreview['video_id']) ?>"
+                                title="<?= esc($videoPreview['title']) ?>" loading="lazy"
+                                referrerpolicy="strict-origin-when-cross-origin"
+                                allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+                        <a class="text-link" href="https://www.youtube.com/watch?v=<?= esc($videoPreview['video_id']) ?>">Watch on YouTube ↗</a>
+                    </section>
+                <?php endif; ?>
                 <section class="panel">
                     <h2>Course materials</h2>
                     <?php if (!$materials): ?><p class="muted">No materials have been added yet.</p><?php endif; ?>
