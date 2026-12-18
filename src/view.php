@@ -224,7 +224,10 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <?php else: ?>
                     <label>Username or email<input name="identifier" autocomplete="username" required maxlength="254"></label>
                 <?php endif; ?>
-                <label>Password<input type="password" name="password" autocomplete="<?= $page === 'register' ? 'new-password' : 'current-password' ?>" required <?= $page === 'register' ? 'minlength="8"' : '' ?>></label>
+                <label>Password<input type="password" name="password" autocomplete="<?= $page === 'register' ? 'new-password' : 'current-password' ?>" required <?= $page === 'register' ? 'minlength="12" maxlength="72" aria-describedby="password-help"' : '' ?>></label>
+                <?php if ($page === 'register'): ?>
+                    <small id="password-help">Use at least 12 characters (maximum 72 bytes) and at least three types: lowercase, uppercase, number, or symbol.</small>
+                <?php endif; ?>
                 <button class="button primary" type="submit"><?= esc($titles[$page]) ?></button>
             </form>
             <p><?= $page === 'register' ? 'Already have an account?' : 'New to Course Commons?' ?>

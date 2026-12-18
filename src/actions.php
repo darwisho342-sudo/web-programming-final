@@ -17,10 +17,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $name = field($_POST, 'name');
 
         if ($action === 'register') {
+            $passwordClasses = [
+                preg_match('/[a-z]/', $password) === 1,
+                preg_match('/[A-Z]/', $password) === 1,
+                preg_match('/[0-9]/', $password) === 1,
+                preg_match('/[^a-zA-Z0-9]/', $password) === 1,
+            ];
             if ($name === '' || mb_strlen($name) > 100 || strlen($email) > 254
-                || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8
+                || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($password) < 12
                 || strlen($password) > 72 || str_contains($password, "\0")) {
-                notice('Enter a name, a valid email, and a password of 8 to 72 bytes.', 'error');
+                notice('Enter a name, a valid email, and a password of 12 to 72 bytes.', 'error');
+                redirect('register');
+            }
+            if (array_sum($passwordClasses) < 3) {
+                notice('Choose a password with at least three character types: lowercase, uppercase, number, or symbol.', 'error');
                 redirect('register');
             }
             try {
