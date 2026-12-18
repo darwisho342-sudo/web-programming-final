@@ -244,14 +244,24 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <section class="panel course-reviews" id="reviews">
                     <h2>Buyer reviews</h2>
                     <?php if ($reviewStats['total']): ?>
-                        <p><strong><?= esc(number_format((float) $reviewStats['average_rating'], 1)) ?> / 5</strong>
+                        <p class="rating-summary">
+                            <span class="review-stars" style="--rating-fill: <?= (float) $reviewStats['average_rating'] * 20 ?>%" aria-hidden="true">★★★★★</span>
+                            <strong><?= esc(number_format((float) $reviewStats['average_rating'], 1)) ?> / 5</strong>
                             · <?= esc($reviewStats['total']) ?> <?= (int) $reviewStats['total'] === 1 ? 'review' : 'reviews' ?></p>
                         <?php if ($reviewStats['total'] > count($reviews)): ?><p>Showing the 10 latest reviews.</p><?php endif; ?>
                         <ul class="review-list">
                             <?php foreach ($reviews as $review): ?>
                                 <li>
-                                    <div class="review-meta"><strong><?= esc($review['display_name']) ?></strong><span><?= esc($review['rating']) ?> / 5</span></div>
-                                    <p class="description"><?= esc($review['review_text']) ?></p>
+                                    <div class="review-meta">
+                                        <strong><?= esc($review['display_name']) ?></strong>
+                                        <span class="rating-summary">
+                                            <span class="review-stars" style="--rating-fill: <?= (int) $review['rating'] * 20 ?>%" aria-hidden="true">★★★★★</span>
+                                            <?= esc($review['rating']) ?> / 5
+                                        </span>
+                                    </div>
+                                    <?php if ($review['review_text'] !== ''): ?>
+                                        <p class="description"><?= esc($review['review_text']) ?></p>
+                                    <?php endif; ?>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
@@ -263,16 +273,21 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                             <?= tokenField() ?>
                             <input type="hidden" name="action" value="save-review">
                             <input type="hidden" name="id" value="<?= esc($id) ?>">
-                            <label>Rating
-                                <select name="rating" required>
-                                    <option value="">Choose a rating</option>
-                                    <?php for ($rating = 5; $rating >= 1; $rating--): ?>
-                                        <option value="<?= $rating ?>" <?= (int) ($buyerReview['rating'] ?? 0) === $rating ? 'selected' : '' ?>><?= $rating ?> / 5</option>
+                            <fieldset class="rating-picker">
+                                <legend>Rating</legend>
+                                <div class="rating-options">
+                                    <?php for ($rating = 1; $rating <= 5; $rating++): ?>
+                                        <label class="rating-option">
+                                            <input class="sr-only" type="radio" name="rating" value="<?= $rating ?>"
+                                                   <?= (int) ($buyerReview['rating'] ?? 0) === $rating ? 'checked' : '' ?> required>
+                                            <span class="rating-star" aria-hidden="true">★</span>
+                                            <span class="sr-only"><?= $rating ?> <?= $rating === 1 ? 'star' : 'stars' ?></span>
+                                        </label>
                                     <?php endfor; ?>
-                                </select>
-                            </label>
-                            <label>Your review
-                                <textarea name="review_text" rows="4" maxlength="600" required><?= esc($buyerReview['review_text'] ?? '') ?></textarea>
+                                </div>
+                            </fieldset>
+                            <label>Your review (optional)
+                                <textarea name="review_text" rows="4" maxlength="600"><?= esc($buyerReview['review_text'] ?? '') ?></textarea>
                             </label>
                             <button class="button primary" type="submit"><?= $buyerReview ? 'Update review' : 'Post review' ?></button>
                         </form>
@@ -397,6 +412,15 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
         <div class="page-heading section-heading">
             <h1>Seller dashboard</h1><a class="button primary" href="<?= esc(url('edit')) ?>">Create a course</a>
         </div>
+        <section class="panel seller-sales" aria-labelledby="seller-sales-heading">
+            <h2 id="seller-sales-heading">Sales summary</h2>
+            <p>All-time simulated purchases, including sales from archived listings.</p>
+            <dl class="seller-sales-grid">
+                <div><dt>Purchases</dt><dd><?= esc(number_format((int) $sellerSales['purchase_count'])) ?></dd></div>
+                <div><dt>Simulated revenue</dt><dd><?= esc(money($sellerSales['sales_total'])) ?></dd></div>
+                <div><dt>Courses sold</dt><dd><?= esc(number_format((int) $sellerSales['courses_sold'])) ?></dd></div>
+            </dl>
+        </section>
         <?php if (!$courses): ?><div class="empty"><h2>No listings yet</h2><p>Create a draft to start preparing your first course.</p></div><?php endif; ?>
         <?php foreach ($courses as $item): ?>
             <div class="panel list-row seller-row">
@@ -404,6 +428,10 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <div class="actions">
                     <a class="button secondary" href="<?= esc(url('course', ['id' => $item['id']])) ?>"><?= $item['is_published'] ? 'View' : 'Preview' ?></a>
                     <a class="button secondary" href="<?= esc(url('edit', ['id' => $item['id']])) ?>">Edit</a>
+                </div>
+                <div class="seller-listing-sales">
+                    <span><?= esc(number_format((int) $item['purchase_count'])) ?> <?= (int) $item['purchase_count'] === 1 ? 'purchase' : 'purchases' ?></span>
+                    <strong><?= esc(money($item['sales_total'])) ?></strong>
                 </div>
             </div>
         <?php endforeach; ?>

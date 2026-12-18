@@ -115,8 +115,18 @@ try {
             break;
 
         case 'seller':
-            $courses = query('SELECT c.*, k.name AS category FROM courses c JOIN categories k ON k.id = c.category_id
-                              WHERE c.seller_id = ? AND c.archived_at IS NULL ORDER BY c.id DESC', [$userId])->fetchAll();
+            $sellerSales = one('SELECT COUNT(*) AS purchase_count, COALESCE(SUM(p.price_paid), 0) AS sales_total,
+                COUNT(DISTINCT p.course_id) AS courses_sold
+                FROM purchases p JOIN courses c ON c.id = p.course_id WHERE c.seller_id = ?', [$userId]);
+            $courses = query('SELECT c.*, k.name AS category,
+                COALESCE(s.purchase_count, 0) AS purchase_count, COALESCE(s.sales_total, 0) AS sales_total
+                FROM courses c JOIN categories k ON k.id = c.category_id
+                LEFT JOIN (
+                    SELECT p.course_id, COUNT(*) AS purchase_count, SUM(p.price_paid) AS sales_total
+                    FROM purchases p JOIN courses owned ON owned.id = p.course_id
+                    WHERE owned.seller_id = ? GROUP BY p.course_id
+                ) s ON s.course_id = c.id
+                WHERE c.seller_id = ? AND c.archived_at IS NULL ORDER BY c.id DESC', [$userId, $userId])->fetchAll();
             break;
 
         case 'edit':
