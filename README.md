@@ -25,7 +25,7 @@ The PDO connection defaults to 127.0.0.1:3306, database course_marketplace, user
 
 ## Update an existing database
 
-If you set up the database before draft listings or YouTube previews were added, run the migration and then refresh the demo data. Existing courses and purchases are preserved. Fresh installs already have the current schema.
+If you set up the database before draft listings, YouTube previews, or login rate limiting were added, run the migration and then refresh the demo data. Existing courses and purchases are preserved. Fresh installs already have the current schema.
 
 ```powershell
 & 'D:\xamp\php\php.exe' database/migrate.php

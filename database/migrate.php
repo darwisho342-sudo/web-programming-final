@@ -41,4 +41,13 @@ CREATE TABLE IF NOT EXISTS course_video_previews (
 ) ENGINE=InnoDB
 SQL);
 
+$db->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS login_attempts (
+    attempt_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    failures TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    window_started_at DATETIME NOT NULL,
+    locked_until DATETIME DEFAULT NULL
+) ENGINE=InnoDB
+SQL);
+
 echo 'Marketplace schema is ready.' . PHP_EOL;

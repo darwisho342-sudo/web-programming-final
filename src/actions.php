@@ -37,12 +37,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $identifier = $action === 'login' ? strtolower(field($_POST, 'identifier') ?: $email) : $email;
+        $attemptKey = hash('sha256', $identifier . "\0" . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+
+        if ($action === 'login' && one(
+            'SELECT attempt_key FROM login_attempts WHERE attempt_key = ? AND locked_until > UTC_TIMESTAMP()',
+            [$attemptKey]
+        )) {
+            notice('Too many sign-in attempts. Please wait 15 minutes and try again.', 'error');
+            redirect('login');
+        }
+
         $account = str_contains($identifier, '@')
             ? one('SELECT id, password_hash, is_admin FROM users WHERE email = ?', [$identifier])
             : one('SELECT id, password_hash, is_admin FROM users WHERE username = ?', [$identifier]);
         if (!$account || !password_verify($password, $account['password_hash'])) {
+            if ($action === 'login') {
+                query(<<<'SQL'
+                    INSERT INTO login_attempts (attempt_key, failures, window_started_at)
+                    VALUES (?, 1, UTC_TIMESTAMP())
+                    ON DUPLICATE KEY UPDATE
+                        failures = IF(window_started_at < UTC_TIMESTAMP() - INTERVAL 15 MINUTE, 1, LEAST(failures + 1, 255)),
+                        locked_until = IF(window_started_at < UTC_TIMESTAMP() - INTERVAL 15 MINUTE, NULL,
+                            IF(locked_until IS NOT NULL, locked_until,
+                                IF(failures >= 5, UTC_TIMESTAMP() + INTERVAL 15 MINUTE, NULL))),
+                        window_started_at = IF(window_started_at < UTC_TIMESTAMP() - INTERVAL 15 MINUTE, UTC_TIMESTAMP(), window_started_at)
+                    SQL,
+                    [$attemptKey]
+                );
+            }
             notice('Username, email, or password is incorrect.', 'error');
             redirect('login');
+        }
+        if ($action === 'login') {
+            query('DELETE FROM login_attempts WHERE attempt_key = ?', [$attemptKey]);
         }
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int) $account['id'];
