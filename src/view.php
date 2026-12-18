@@ -5,7 +5,7 @@ unset($_SESSION['notice']);
 $titles = [
     'catalog' => 'Explore courses', 'course' => $course['title'] ?? 'Course',
     'seller' => 'Seller dashboard', 'edit' => $id ? (($course['is_published'] ?? false) ? 'Edit course' : 'Edit draft') : 'Create a course',
-    'cart' => 'Your cart', 'library' => 'My library', 'login' => 'Sign in',
+    'cart' => 'Your cart', 'library' => 'My library', 'saved' => 'Saved courses', 'login' => 'Sign in',
     'register' => 'Create an account', 'admin' => 'Admin dashboard', 'error' => 'Course Commons',
 ];
 
@@ -103,6 +103,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <a href="<?= esc(url('seller')) ?>" <?= in_array($page, ['seller', 'edit'], true) ? 'aria-current="page"' : '' ?>>Sell</a>
                 <a href="<?= esc(url('library')) ?>" <?= $page === 'library' ? 'aria-current="page"' : '' ?>>My library</a>
                 <a href="<?= esc(url('cart')) ?>" <?= $page === 'cart' ? 'aria-current="page"' : '' ?>>Cart <span class="count"><?= count(cartIds()) ?></span></a>
+                <a href="<?= esc(url('saved')) ?>" <?= $page === 'saved' ? 'aria-current="page"' : '' ?>>Saved courses</a>
                 <?php if ($user['is_admin']): ?>
                     <a href="<?= esc(url('admin')) ?>" <?= $page === 'admin' ? 'aria-current="page"' : '' ?>>Admin</a>
                 <?php endif; ?>
@@ -260,6 +261,11 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                     <?php else: ?>
                         <a class="button primary" href="<?= esc(url('login')) ?>">Sign in to buy</a>
                     <?php endif; ?>
+                <?php endif; ?>
+                <?php if ($user && $course['is_published'] && $course['archived_at'] === null): ?>
+                    <div class="course-bookmark">
+                        <?php actionForm($isSaved ? 'remove-bookmark' : 'save-bookmark', $isSaved ? 'Remove from saved' : 'Save for later', $id); ?>
+                    </div>
                 <?php endif; ?>
             </aside>
         </div>
@@ -490,6 +496,20 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 </section>
                 <aside class="panel cart-summary"><h2><?= esc(money(array_sum(array_column($courses, 'price')))) ?></h2><p>This is a simulated checkout. No payment details are collected.</p><?php actionForm('checkout', 'Confirm purchase', 0, 'button primary'); ?></aside>
             </div>
+        <?php endif; ?>
+    <?php elseif ($page === 'saved'): ?>
+        <h1 class="page-heading">Saved courses</h1>
+        <?php if ($courses): ?>
+            <div class="course-grid">
+                <?php foreach ($courses as $item): ?>
+                    <article class="saved-course">
+                        <?php courseCard($item); ?>
+                        <?php actionForm('remove-bookmark', 'Remove from saved', (int) $item['id'], 'button secondary', ['from' => 'saved']); ?>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <div class="empty"><h2>No saved courses yet</h2><p>Save a course to come back to it later.</p><a class="button primary" href="/">Explore courses</a></div>
         <?php endif; ?>
     <?php elseif ($page === 'library'): ?>
         <h1 class="library-heading">My library</h1>

@@ -216,6 +216,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect('course', ['id' => $id], 'material-' . $materialId);
 
+        case 'save-bookmark':
+            query('INSERT INTO saved_courses (user_id, course_id)
+                SELECT ?, id FROM courses WHERE id = ? AND is_published = TRUE AND archived_at IS NULL
+                ON DUPLICATE KEY UPDATE saved_at = saved_courses.saved_at', [$userId, $id]);
+            redirect('course', ['id' => $id]);
+
+        case 'remove-bookmark':
+            query('DELETE FROM saved_courses WHERE user_id = ? AND course_id = ?', [$userId, $id]);
+            if (field($_POST, 'from') === 'saved') {
+                redirect('saved');
+            }
+            redirect('course', ['id' => $id]);
+
         case 'add-cart':
             $course = one('SELECT id FROM courses WHERE id = ? AND archived_at IS NULL AND is_published = TRUE AND seller_id <> ?
                            AND NOT EXISTS (SELECT 1 FROM purchases WHERE buyer_id = ? AND course_id = ?)',

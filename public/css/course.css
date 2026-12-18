@@ -42,3 +42,5 @@
 .lesson-actions { justify-content: flex-end; }
 
 .lesson-status { display: inline-block; margin-left: .35rem; padding: .19rem .46rem; border-radius: 14px; background: var(--positive-bg); color: var(--positive-ink); font-size: .76rem; font-weight: 700; }
+
+.course-bookmark { margin-top: 12px; }

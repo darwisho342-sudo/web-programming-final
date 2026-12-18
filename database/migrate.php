@@ -54,4 +54,15 @@ CREATE TABLE IF NOT EXISTS material_progress (
 ) ENGINE=InnoDB
 SQL);
 
+$db->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS saved_courses (
+    user_id INT UNSIGNED NOT NULL,
+    course_id INT UNSIGNED NOT NULL,
+    saved_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, course_id),
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE CASCADE
+) ENGINE=InnoDB
+SQL);
+
 echo 'Marketplace schema is ready.' . PHP_EOL;

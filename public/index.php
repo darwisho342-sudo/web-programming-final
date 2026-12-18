@@ -12,7 +12,7 @@ $id = (int) field($_GET, 'id');
 try {
     require dirname(__DIR__) . '/src/actions.php';
 
-    if (in_array($page, ['cart', 'library', 'seller', 'edit', 'admin'], true) && !$user) {
+    if (in_array($page, ['cart', 'library', 'saved', 'seller', 'edit', 'admin'], true) && !$user) {
         notice('Sign in to continue.', 'error');
         redirect('login');
     }
@@ -100,6 +100,8 @@ try {
             $materials = query('SELECT m.id, m.title, m.is_preview, m.section_title, (p.material_id IS NOT NULL) AS is_complete
                 FROM materials m LEFT JOIN material_progress p ON p.material_id = m.id AND p.buyer_id = ?
                 WHERE m.course_id = ? ORDER BY m.lesson_order, m.id', [$userId, $id])->fetchAll();
+            $isSaved = $user && $course['is_published'] && $course['archived_at'] === null
+                && one('SELECT 1 FROM saved_courses WHERE user_id = ? AND course_id = ?', [$userId, $id]);
             $outline = materialOutline($materials);
             $progress = $course['purchased'] ? lessonProgress($outline) : null;
             $videoPreview = one('SELECT video_id, title, publisher FROM course_video_previews WHERE course_id = ?', [$id]);
@@ -131,6 +133,14 @@ try {
                 $_SESSION['cart'] = array_column($courses, 'id', 'id');
                 notice('Unavailable courses were removed from your cart.', 'error');
             }
+            break;
+
+        case 'saved':
+            $courses = query('SELECT c.*, k.name AS category, u.display_name AS seller
+                FROM saved_courses s JOIN courses c ON c.id = s.course_id
+                JOIN categories k ON k.id = c.category_id JOIN users u ON u.id = c.seller_id
+                WHERE s.user_id = ? AND c.is_published = TRUE AND c.archived_at IS NULL
+                ORDER BY s.saved_at DESC, c.id DESC', [$userId])->fetchAll();
             break;
 
         case 'library':
