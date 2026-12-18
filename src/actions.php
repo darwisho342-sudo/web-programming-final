@@ -216,6 +216,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect('course', ['id' => $id], 'material-' . $materialId);
 
+        case 'save-review':
+            if (!one('SELECT 1 FROM purchases WHERE buyer_id = ? AND course_id = ?', [$userId, $id])) {
+                failPage(403, 'Only buyers of this course can review it.');
+                return;
+            }
+            $rating = filter_var(field($_POST, 'rating'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]);
+            $reviewText = field($_POST, 'review_text');
+            if ($rating === false || $reviewText === '' || mb_strlen($reviewText) > 600) {
+                notice('Choose a rating from 1 to 5 and enter a review of up to 600 characters.', 'error');
+                redirect('course', ['id' => $id], 'reviews');
+            }
+            query('INSERT INTO course_reviews (buyer_id, course_id, rating, review_text) VALUES (?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE rating = ?, review_text = ?',
+                [$userId, $id, $rating, $reviewText, $rating, $reviewText]);
+            notice('Your review is saved.');
+            redirect('course', ['id' => $id], 'reviews');
+
         case 'save-bookmark':
             query('INSERT INTO saved_courses (user_id, course_id)
                 SELECT ?, id FROM courses WHERE id = ? AND is_published = TRUE AND archived_at IS NULL

@@ -78,6 +78,16 @@ CREATE TABLE IF NOT EXISTS saved_courses (
     FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS course_reviews (
+    buyer_id INT UNSIGNED NOT NULL,
+    course_id INT UNSIGNED NOT NULL,
+    rating TINYINT UNSIGNED NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    review_text VARCHAR(600) NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (buyer_id, course_id),
+    FOREIGN KEY (buyer_id, course_id) REFERENCES purchases (buyer_id, course_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 INSERT IGNORE INTO categories (name) VALUES
     ('Design'),
     ('Mathematics'),

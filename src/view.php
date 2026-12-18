@@ -241,6 +241,43 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                         </div>
                     <?php endforeach; ?>
                 </section>
+                <section class="panel course-reviews" id="reviews">
+                    <h2>Buyer reviews</h2>
+                    <?php if ($reviewStats['total']): ?>
+                        <p><strong><?= esc(number_format((float) $reviewStats['average_rating'], 1)) ?> / 5</strong>
+                            · <?= esc($reviewStats['total']) ?> <?= (int) $reviewStats['total'] === 1 ? 'review' : 'reviews' ?></p>
+                        <?php if ($reviewStats['total'] > count($reviews)): ?><p>Showing the 10 latest reviews.</p><?php endif; ?>
+                        <ul class="review-list">
+                            <?php foreach ($reviews as $review): ?>
+                                <li>
+                                    <div class="review-meta"><strong><?= esc($review['display_name']) ?></strong><span><?= esc($review['rating']) ?> / 5</span></div>
+                                    <p class="description"><?= esc($review['review_text']) ?></p>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else: ?>
+                        <p>No reviews yet.</p>
+                    <?php endif; ?>
+                    <?php if ($course['purchased']): ?>
+                        <form class="stack review-form" method="post">
+                            <?= tokenField() ?>
+                            <input type="hidden" name="action" value="save-review">
+                            <input type="hidden" name="id" value="<?= esc($id) ?>">
+                            <label>Rating
+                                <select name="rating" required>
+                                    <option value="">Choose a rating</option>
+                                    <?php for ($rating = 5; $rating >= 1; $rating--): ?>
+                                        <option value="<?= $rating ?>" <?= (int) ($buyerReview['rating'] ?? 0) === $rating ? 'selected' : '' ?>><?= $rating ?> / 5</option>
+                                    <?php endfor; ?>
+                                </select>
+                            </label>
+                            <label>Your review
+                                <textarea name="review_text" rows="4" maxlength="600" required><?= esc($buyerReview['review_text'] ?? '') ?></textarea>
+                            </label>
+                            <button class="button primary" type="submit"><?= $buyerReview ? 'Update review' : 'Post review' ?></button>
+                        </form>
+                    <?php endif; ?>
+                </section>
             </div>
             <aside class="panel purchase">
                 <?php if ($course['purchased']): ?>

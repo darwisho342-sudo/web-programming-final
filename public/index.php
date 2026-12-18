@@ -102,6 +102,13 @@ try {
                 WHERE m.course_id = ? ORDER BY m.lesson_order, m.id', [$userId, $id])->fetchAll();
             $isSaved = $user && $course['is_published'] && $course['archived_at'] === null
                 && one('SELECT 1 FROM saved_courses WHERE user_id = ? AND course_id = ?', [$userId, $id]);
+            $reviewStats = one('SELECT COUNT(*) AS total, AVG(rating) AS average_rating FROM course_reviews WHERE course_id = ?', [$id]);
+            $reviews = query('SELECT r.rating, r.review_text, u.display_name
+                FROM course_reviews r JOIN users u ON u.id = r.buyer_id
+                WHERE r.course_id = ? ORDER BY r.updated_at DESC, r.buyer_id DESC LIMIT 10', [$id])->fetchAll();
+            $buyerReview = $course['purchased']
+                ? one('SELECT rating, review_text FROM course_reviews WHERE course_id = ? AND buyer_id = ?', [$id, $userId])
+                : false;
             $outline = materialOutline($materials);
             $progress = $course['purchased'] ? lessonProgress($outline) : null;
             $videoPreview = one('SELECT video_id, title, publisher FROM course_video_previews WHERE course_id = ?', [$id]);

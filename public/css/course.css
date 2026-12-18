@@ -44,3 +44,11 @@
 .lesson-status { display: inline-block; margin-left: .35rem; padding: .19rem .46rem; border-radius: 14px; background: var(--positive-bg); color: var(--positive-ink); font-size: .76rem; font-weight: 700; }
 
 .course-bookmark { margin-top: 12px; }
+
+.course-reviews { scroll-margin-top: 20px; }
+.review-list { list-style: none; margin: 0; padding: 0; }
+.review-list li { border-top: 1px solid var(--line); padding-block: 12px; }
+.review-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; margin-bottom: 5px; }
+.review-meta span { color: var(--accent); font-weight: 700; }
+.review-form { margin-top: 16px; }
+.review-form select { max-width: 180px; }

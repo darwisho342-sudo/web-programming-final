@@ -65,4 +65,16 @@ CREATE TABLE IF NOT EXISTS saved_courses (
 ) ENGINE=InnoDB
 SQL);
 
+$db->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS course_reviews (
+    buyer_id INT UNSIGNED NOT NULL,
+    course_id INT UNSIGNED NOT NULL,
+    rating TINYINT UNSIGNED NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    review_text VARCHAR(600) NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (buyer_id, course_id),
+    FOREIGN KEY (buyer_id, course_id) REFERENCES purchases (buyer_id, course_id) ON DELETE CASCADE
+) ENGINE=InnoDB
+SQL);
+
 echo 'Marketplace schema is ready.' . PHP_EOL;
