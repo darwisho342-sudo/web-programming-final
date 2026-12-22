@@ -14,8 +14,8 @@ if (!is_dir($storage) && !mkdir($storage) && !is_dir($storage)) {
 }
 
 $accounts = [
-    ['Maya Chen', 'maya@example.test'],
-    ['Sam Rivera', 'sam@example.test'],
+    ['omar darwish', 'omar@example.test'],
+    ['ali hesham', 'ali@example.test'],
     ['Nora Patel', 'nora@example.test'],
 ];
 $courses = [

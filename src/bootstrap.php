@@ -65,6 +65,7 @@ function tokenField(): string
     return '<input type="hidden" name="csrf" value="' . esc(csrf()) . '">';
 }
 
+// Format a course price with two decimal places.
 function money(string|float $price): string
 {
     return '$' . number_format((float) $price, 2);
@@ -75,6 +76,7 @@ function ownedCourse(int $id, int $userId): array|false
     return one('SELECT * FROM courses WHERE id = ? AND seller_id = ? AND archived_at IS NULL', [$id, $userId]);
 }
 
+// Group lessons by their section title for display.
 function materialOutline(array $materials): array
 {
     $sections = [];
@@ -84,6 +86,7 @@ function materialOutline(array $materials): array
     return $sections;
 }
 
+// Count completed lessons and identify the next unfinished lesson.
 function lessonProgress(array $outline): array
 {
     $total = 0;
@@ -102,6 +105,7 @@ function lessonProgress(array $outline): array
     return ['total' => $total, 'completed' => $completed, 'next' => $next];
 }
 
+// Return the course IDs stored in the cart.
 function cartIds(): array
 {
     return array_values($_SESSION['cart'] ?? []);

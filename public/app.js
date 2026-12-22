@@ -1,3 +1,4 @@
+/* Remember the editor scroll position across form submissions. */
 const scrollStorageKey = 'course-commons-scroll-position';
 const editorUrl = window.location.pathname + window.location.search;
 const staysInEditor = new Set(['save-course', 'upload', 'material-preview', 'material-remove']);
@@ -12,6 +13,7 @@ try {
     // Scroll restoration is optional when the browser restricts session storage.
 }
 
+/* Update the description character count as the user types. */
 const description = document.querySelector('#course-description');
 const descriptionCount = document.querySelector('#description-count');
 
@@ -24,6 +26,7 @@ if (description && descriptionCount) {
     description.addEventListener('input', updateCount);
 }
 
+/* Show a message when the selected file exceeds the upload limit. */
 const material = document.querySelector('input[name="material"]');
 
 if (material) {
@@ -38,6 +41,7 @@ if (material) {
     });
 }
 
+/* Ask for confirmation before removing a listing or material. */
 const confirmationMessages = new Map([
     ['archive', 'Remove this listing?'],
     ['material-remove', 'Remove this material from the course?'],

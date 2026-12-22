@@ -9,6 +9,7 @@ $titles = [
     'register' => 'Create an account', 'admin' => 'Admin dashboard', 'error' => 'Course Commons',
 ];
 
+// Render the completed and total lesson counts as a progress bar.
 function progressMeter(array $progress): void
 {
     if (!$progress['total']) {
@@ -22,6 +23,7 @@ function progressMeter(array $progress): void
     <?php
 }
 
+// Build a reusable course card for the catalog or the learner library.
 function courseCard(array $course, bool $library = false): void
 {
     $category = $course['category'];
@@ -66,6 +68,7 @@ function courseCard(array $course, bool $library = false): void
     <?php
 }
 
+// Render a reusable form button for a named action.
 function actionForm(string $action, string $label, int $id = 0, string $class = 'button secondary', array $fields = []): void
 {
     ?>
@@ -122,7 +125,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
 </header>
 <main id="main" class="shell main">
     <?php if ($flash): ?><div class="flash <?= esc($flash[1]) ?>" role="status"><?= esc($flash[0]) ?></div><?php endif; ?>
-    <?php if ($page === 'catalog'): ?>
+    <?php /* Catalog landing page with search and course filters. */ if ($page === 'catalog'): ?>
         <section class="hero">
             <div class="hero-content">
                 <h1>Learn from<br>one another<span>.</span></h1>
@@ -188,7 +191,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 </div>
             <?php endif; ?>
         </section>
-    <?php elseif ($page === 'course'): ?>
+    <?php /* Course details, lesson outline, and learner actions. */ elseif ($page === 'course'): ?>
         <a class="back" href="/">← Explore courses</a>
         <div class="detail-layout">
             <div>
@@ -321,7 +324,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <?php endif; ?>
             </aside>
         </div>
-    <?php elseif ($page === 'login' || $page === 'register'): ?>
+    <?php /* Shared account form for sign-in and registration. */ elseif ($page === 'login' || $page === 'register'): ?>
         <section class="panel auth <?= $page === 'register' ? 'register-panel' : 'login-panel' ?>">
             <h1><?= esc($titles[$page]) ?></h1>
             <form class="stack" method="post">
@@ -341,7 +344,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <a class="text-link" href="<?= esc(url($page === 'register' ? 'login' : 'register')) ?>"><?= $page === 'register' ? 'Sign in' : 'Create an account' ?></a>
             </p>
         </section>
-    <?php elseif ($page === 'admin'): ?>
+    <?php /* Administrative dashboard tables. */ elseif ($page === 'admin'): ?>
         <header class="admin-heading">
             <div>
                 <h1>Admin dashboard</h1>
@@ -408,7 +411,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <?php endif; ?>
             </section>
         </div>
-    <?php elseif ($page === 'seller'): ?>
+    <?php /* Seller dashboard listing the seller’s courses. */ elseif ($page === 'seller'): ?>
         <div class="page-heading section-heading">
             <h1>Seller dashboard</h1><a class="button primary" href="<?= esc(url('edit')) ?>">Create a course</a>
         </div>
@@ -435,7 +438,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 </div>
             </div>
         <?php endforeach; ?>
-    <?php elseif ($page === 'edit'): ?>
+    <?php /* Course editor and lesson management forms. */ elseif ($page === 'edit'): ?>
         <?php
         $hasPreview = (bool) array_filter($materials, static fn(array $material): bool => (bool) $material['is_preview']);
         $workflowStep = !$id ? 1 : (($course['is_published'] ?? false) ? 4 : ($hasPreview ? 3 : 2));
@@ -545,7 +548,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 </div>
             <?php endif; ?>
         </div>
-    <?php elseif ($page === 'cart'): ?>
+    <?php /* Show selected courses and the checkout action. */ elseif ($page === 'cart'): ?>
         <h1 class="page-heading">Your cart</h1>
         <?php if (!$courses): ?>
             <div class="empty"><h2>Your cart is empty</h2><p>Add a course to continue to simulated checkout.</p><a class="button primary" href="/">Explore courses</a></div>
@@ -562,7 +565,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
                 <aside class="panel cart-summary"><h2><?= esc(money(array_sum(array_column($courses, 'price')))) ?></h2><p>This is a simulated checkout. No payment details are collected.</p><?php actionForm('checkout', 'Confirm purchase', 0, 'button primary'); ?></aside>
             </div>
         <?php endif; ?>
-    <?php elseif ($page === 'saved'): ?>
+    <?php /* Display courses bookmarked by the learner. */ elseif ($page === 'saved'): ?>
         <h1 class="page-heading">Saved courses</h1>
         <?php if ($courses): ?>
             <div class="course-grid">
@@ -576,7 +579,7 @@ function actionForm(string $action, string $label, int $id = 0, string $class = 
         <?php else: ?>
             <div class="empty"><h2>No saved courses yet</h2><p>Save a course to come back to it later.</p><a class="button primary" href="/">Explore courses</a></div>
         <?php endif; ?>
-    <?php elseif ($page === 'library'): ?>
+    <?php /* Display purchased courses and learning progress. */ elseif ($page === 'library'): ?>
         <h1 class="library-heading">My library</h1>
         <?php if ($courses): ?>
             <div class="course-grid"><?php foreach ($courses as $item) { courseCard($item, true); } ?></div>

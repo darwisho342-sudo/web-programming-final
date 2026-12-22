@@ -63,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             redirect('catalog');
 
+// Save changes to a listing or create a new draft.
         case 'save-course':
             $listing = $id ? ownedCourse($id, $userId) : false;
             if ($id && !$listing) {
@@ -95,6 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             notice($listing && $listing['is_published'] ? 'Listing updated.' : 'Draft saved. Add a preview when you’re ready to publish.');
             redirect('edit', ['id' => $id]);
 
+// Publish a draft after a preview has been added.
         case 'publish-course':
             $listing = ownedCourse($id, $userId);
             if (!$listing) {
@@ -116,6 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             notice('Course published. Students can now find it in the catalog.');
             redirect('course', ['id' => $id]);
 
+// Archive a listing so it no longer appears in the catalog.
         case 'archive':
             $listing = ownedCourse($id, $userId);
             if (!$listing) {
@@ -126,6 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             notice($listing['is_published'] ? 'Listing removed from the catalog. Existing buyers still have access.' : 'Draft removed.');
             redirect('seller');
 
+// Add a material to the course.
         case 'upload':
             if (!ownedCourse($id, $userId)) {
                 failPage(403, 'You can add materials only to your own active listings.');
@@ -164,6 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             notice('Material uploaded.');
             redirect('edit', ['id' => $id]);
 
+// Group the material editing and removal actions.
         case 'material-outline':
         case 'material-preview':
         case 'material-remove':
@@ -198,6 +203,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect('edit', ['id' => $id]);
 
+// Update the learner’s completion status for a lesson.
         case 'lesson-complete':
         case 'lesson-incomplete':
             $materialId = (int) field($_POST, 'material_id');
@@ -216,6 +222,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect('course', ['id' => $id], 'material-' . $materialId);
 
+// Save the learner’s rating and written review.
         case 'save-review':
             if (!one('SELECT 1 FROM purchases WHERE buyer_id = ? AND course_id = ?', [$userId, $id])) {
                 failPage(403, 'Only buyers of this course can review it.');
@@ -233,12 +240,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             notice('Your review is saved.');
             redirect('course', ['id' => $id], 'reviews');
 
+// Add a course to the learner’s saved list.
         case 'save-bookmark':
             query('INSERT INTO saved_courses (user_id, course_id)
                 SELECT ?, id FROM courses WHERE id = ? AND is_published = TRUE AND archived_at IS NULL
                 ON DUPLICATE KEY UPDATE saved_at = saved_courses.saved_at', [$userId, $id]);
             redirect('course', ['id' => $id]);
 
+// Remove a course from the saved list.
         case 'remove-bookmark':
             query('DELETE FROM saved_courses WHERE user_id = ? AND course_id = ?', [$userId, $id]);
             if (field($_POST, 'from') === 'saved') {
@@ -246,6 +255,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect('course', ['id' => $id]);
 
+// Add a course to the shopping cart.
         case 'add-cart':
             $course = one('SELECT id FROM courses WHERE id = ? AND archived_at IS NULL AND is_published = TRUE AND seller_id <> ?
                            AND NOT EXISTS (SELECT 1 FROM purchases WHERE buyer_id = ? AND course_id = ?)',
@@ -258,10 +268,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             notice('This course is unavailable for purchase.', 'error');
             redirect('course', ['id' => $id]);
 
+// Remove a course from the shopping cart.
         case 'remove-cart':
             unset($_SESSION['cart'][$id]);
             redirect('cart');
 
+// Record purchases for the courses in the cart.
         case 'checkout':
             $db->beginTransaction();
             try {

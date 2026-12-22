@@ -46,6 +46,7 @@ try {
 
     $categories = query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
     switch ($page) {
+// Collect search, category, and sorting options for the catalog.
         case 'catalog':
             $search = field($_GET, 'q');
             $categoryId = (int) field($_GET, 'category');
@@ -87,6 +88,7 @@ try {
             $courses = query($sql . ' ORDER BY ' . $orderBy, $params)->fetchAll();
             break;
 
+// Load the course, its lessons, and its reviews for the details page.
         case 'course':
             $course = one('SELECT c.*, k.name AS category, u.display_name AS seller,
                            EXISTS (SELECT 1 FROM purchases p WHERE p.buyer_id = ? AND p.course_id = c.id) AS purchased
@@ -114,6 +116,7 @@ try {
             $videoPreview = one('SELECT video_id, title, publisher FROM course_video_previews WHERE course_id = ?', [$id]);
             break;
 
+// Prepare the seller dashboard data.
         case 'seller':
             $sellerSales = one('SELECT COUNT(*) AS purchase_count, COALESCE(SUM(p.price_paid), 0) AS sales_total,
                 COUNT(DISTINCT p.course_id) AS courses_sold
@@ -129,6 +132,7 @@ try {
                 WHERE c.seller_id = ? AND c.archived_at IS NULL ORDER BY c.id DESC', [$userId, $userId])->fetchAll();
             break;
 
+// Prepare the course editor data.
         case 'edit':
             $course = $id ? ownedCourse($id, $userId) : ['title' => '', 'description' => '', 'category_id' => 0, 'price' => '', 'is_published' => false];
             if (!$course) {
@@ -144,6 +148,7 @@ try {
             }
             break;
 
+// Load the courses currently in the cart.
         case 'cart':
             $courses = cartCourses($userId);
             if (count($courses) !== count(cartIds())) {
@@ -152,6 +157,7 @@ try {
             }
             break;
 
+// Load the learner’s bookmarked courses.
         case 'saved':
             $courses = query('SELECT c.*, k.name AS category, u.display_name AS seller
                 FROM saved_courses s JOIN courses c ON c.id = s.course_id
@@ -160,6 +166,7 @@ try {
                 ORDER BY s.saved_at DESC, c.id DESC', [$userId])->fetchAll();
             break;
 
+// Load purchased courses and their lesson progress.
         case 'library':
             $courses = query('SELECT c.*, k.name AS category FROM purchases p JOIN courses c ON c.id = p.course_id
                               JOIN categories k ON k.id = c.category_id WHERE p.buyer_id = ? ORDER BY p.purchased_at DESC, c.id DESC', [$userId])->fetchAll();
@@ -176,6 +183,7 @@ try {
             }
             break;
 
+// Prepare the dashboard summary data.
         case 'admin':
             if (!$user['is_admin']) {
                 failPage(403, 'This page is available to admins only.');
